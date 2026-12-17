@@ -24,6 +24,7 @@ export default function DishModal({ dish, onClose, canEdit, onEdit }) {
               <span className="badge badge-cat">{dish.category}</span>
               <span className="badge badge-cat">{dish.mealType}</span>
               <span className="badge badge-season">{(dish.seasons || ['All-Season']).join(', ')}</span>
+              <span className="badge badge-price">Est. ₹{dish.estimatedPrice || 90}</span>
               <span className="badge badge-ml">ML: {dish.predictedClass}</span>
             </div>
           </div>

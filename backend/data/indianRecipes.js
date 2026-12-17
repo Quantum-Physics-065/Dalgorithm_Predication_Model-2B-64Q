@@ -1130,6 +1130,7 @@ const rawRecipes = [
     fiber: 4,
     prepTime: 20,
     spiceLevel: "Mild",
+    estimatedPrice: 150,
     cravingTags: ["protein-rich", "quick", "light"],
     ingredients: [
       "180g firm tofu, cubed",
@@ -1140,11 +1141,264 @@ const rawRecipes = [
       "Pan-sear tofu cubes until golden crisp.",
       "Glaze with soy-ginger-honey teriyaki sauce and serve over rice with broccoli."
     ]
+  },
+
+  // ==================== MORE INDIAN & WORLDWIDE ====================
+  {
+    name: "Shahi Veg Pulao & Boondi Raita",
+    category: "Rice & Roti",
+    cuisine: "Indian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Winter carrots, green peas & aromatic basmati rice",
+    mealType: "Both",
+    dietType: "Veg",
+    calories: 345,
+    protein: 10,
+    carbs: 52,
+    fat: 11,
+    fiber: 5,
+    prepTime: 25,
+    spiceLevel: "Mild",
+    estimatedPrice: 95,
+    cravingTags: ["comfort", "homestyle", "warm"],
+    ingredients: [
+      "1 cup basmati rice, 1/2 cup green peas & carrots",
+      "Whole spices (bay leaf, cloves, cardamom), 1 tbsp ghee",
+      "1/2 cup boondi raita"
+    ],
+    recipeSteps: [
+      "Temper whole spices in ghee, sauté peas and carrots.",
+      "Add soaked basmati rice and 2 cups water; cook fluffy and serve with boondi raita."
+    ]
+  },
+  {
+    name: "Homestyle Chicken Biryani",
+    category: "Chicken & Meat",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Basmati rice, chicken, mint & whole spices",
+    mealType: "Both",
+    dietType: "Non-Veg",
+    calories: 460,
+    protein: 32,
+    carbs: 48,
+    fat: 15,
+    fiber: 3,
+    prepTime: 45,
+    spiceLevel: "Spicy",
+    estimatedPrice: 185,
+    cravingTags: ["protein-rich", "spicy", "comfort"],
+    ingredients: [
+      "250g chicken, 1 cup aged basmati rice",
+      "1/2 cup curd, fried onions, mint, saffron, biryani masala"
+    ],
+    recipeSteps: [
+      "Marinate chicken in spiced curd and cook 70% done.",
+      "Layer with par-boiled basmati rice, mint, and fried onions; dum cook 15 minutes."
+    ]
+  },
+  {
+    name: "Rajma Chawal (Red Kidney Beans & Rice)",
+    category: "Dal & Lentils",
+    cuisine: "Indian",
+    seasons: ["All-Season", "Winter"],
+    localMarketNote: "Classic North Indian comfort meal",
+    mealType: "Lunch",
+    dietType: "Veg",
+    calories: 375,
+    protein: 15,
+    carbs: 62,
+    fat: 7,
+    fiber: 11,
+    prepTime: 40,
+    spiceLevel: "Medium",
+    estimatedPrice: 85,
+    cravingTags: ["comfort", "high-fiber", "homestyle"],
+    ingredients: [
+      "3/4 cup red kidney beans (rajma), 1 cup steamed rice",
+      "2 tomatoes, 1 onion, ginger-garlic, garam masala"
+    ],
+    recipeSteps: [
+      "Soak and pressure cook rajma until creamy soft.",
+      "Simmer in onion-tomato masala for 15 minutes and serve hot over steamed rice."
+    ]
+  },
+  {
+    name: "Kadai Paneer & Butter Naan",
+    category: "Paneer & Dairy",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Fresh paneer, capsicum & tomatoes",
+    mealType: "Dinner",
+    dietType: "Veg",
+    calories: 420,
+    protein: 20,
+    carbs: 36,
+    fat: 22,
+    fiber: 4,
+    prepTime: 30,
+    spiceLevel: "Spicy",
+    estimatedPrice: 160,
+    cravingTags: ["rich", "spicy", "healthy-fat", "comfort"],
+    ingredients: [
+      "180g paneer cubes, 1 capsicum, 1 onion",
+      "Freshly roasted kadai masala (coriander + dried red chili)",
+      "1 whole-wheat naan/roti"
+    ],
+    recipeSteps: [
+      "Toss paneer and diced capsicum in freshly pounded kadai masala and tomato gravy.",
+      "Serve hot with soft whole-wheat naan."
+    ]
+  },
+  {
+    name: "Aloo Paratha with Fresh Curd",
+    category: "Rice & Roti",
+    cuisine: "Indian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "New winter potatoes, fresh coriander & homemade curd",
+    mealType: "Both",
+    dietType: "Veg",
+    calories: 360,
+    protein: 10,
+    carbs: 52,
+    fat: 12,
+    fiber: 5,
+    prepTime: 25,
+    spiceLevel: "Medium",
+    estimatedPrice: 70,
+    cravingTags: ["comfort", "homestyle", "warm"],
+    ingredients: [
+      "2 whole wheat parathas stuffed with spiced mashed potato",
+      "1 tbsp desi ghee, 1/2 cup fresh curd"
+    ],
+    recipeSteps: [
+      "Stuff spiced potato-coriander filling into wheat dough balls and roll out.",
+      "Roast on tawa with ghee until crisp golden; serve with cool curd."
+    ]
+  },
+  {
+    name: "Middle Eastern Shakshuka (Spiced Baked Eggs)",
+    category: "Worldwide",
+    cuisine: "Worldwide",
+    seasons: ["All-Season"],
+    localMarketNote: "Eggs, ripe tomatoes, bell peppers & cumin",
+    mealType: "Dinner",
+    dietType: "Eggetarian",
+    calories: 290,
+    protein: 19,
+    carbs: 14,
+    fat: 18,
+    fiber: 3,
+    prepTime: 20,
+    spiceLevel: "Medium",
+    estimatedPrice: 120,
+    cravingTags: ["protein-rich", "warm", "quick", "low-carb"],
+    ingredients: [
+      "3 eggs, 2 ripe tomatoes, 1/2 red bell pepper",
+      "Garlic, cumin, paprika, 1 tbsp olive oil"
+    ],
+    recipeSteps: [
+      "Simmer diced peppers, garlic, and tomatoes with cumin and paprika.",
+      "Crack eggs into wells in the sauce, cover and poach 6 minutes."
+    ]
+  },
+  {
+    name: "Korean Bibimbap Veg & Egg Bowl",
+    category: "Worldwide",
+    cuisine: "Worldwide",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Spinach, carrots, mushrooms, rice & egg",
+    mealType: "Lunch",
+    dietType: "Eggetarian",
+    calories: 390,
+    protein: 18,
+    carbs: 48,
+    fat: 14,
+    fiber: 6,
+    prepTime: 25,
+    spiceLevel: "Spicy",
+    estimatedPrice: 175,
+    cravingTags: ["protein-rich", "high-fiber", "spicy"],
+    ingredients: [
+      "1/2 cup steamed rice, 1 fried egg",
+      "Sautéed spinach, carrots, mushrooms, 1 tbsp gochujang sauce, sesame oil"
+    ],
+    recipeSteps: [
+      "Sauté each vegetable lightly with sesame oil and garlic.",
+      "Arrange over warm rice, top with fried egg and spicy gochujang."
+    ]
+  },
+  {
+    name: "Lebanese Falafel & Hummus Protein Plate",
+    category: "Worldwide",
+    cuisine: "Worldwide",
+    seasons: ["All-Season"],
+    localMarketNote: "Chickpeas, tahini/sesame, cucumber & herbs",
+    mealType: "Lunch",
+    dietType: "Veg",
+    calories: 365,
+    protein: 16,
+    carbs: 40,
+    fat: 16,
+    fiber: 10,
+    prepTime: 30,
+    spiceLevel: "Mild",
+    estimatedPrice: 160,
+    cravingTags: ["high-fiber", "protein-rich", "healthy-fat"],
+    ingredients: [
+      "4 baked/air-fried chickpea falafels",
+      "1/3 cup creamy hummus, cucumber-tomato salad"
+    ],
+    recipeSteps: [
+      "Bake herb-spiced chickpea falafel patties until crisp.",
+      "Plate with creamy hummus, olive oil drizzle, and fresh salad."
+    ]
+  },
+  {
+    name: "Vietnamese Chicken Pho Noodle Bowl",
+    category: "Worldwide",
+    cuisine: "Worldwide",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Warm spiced broth, rice noodles, chicken & herbs",
+    mealType: "Dinner",
+    dietType: "Non-Veg",
+    calories: 350,
+    protein: 29,
+    carbs: 38,
+    fat: 8,
+    fiber: 3,
+    prepTime: 30,
+    spiceLevel: "Mild",
+    estimatedPrice: 195,
+    cravingTags: ["warm", "light", "protein-rich"],
+    ingredients: [
+      "160g shredded chicken breast, 70g rice noodles",
+      "Star anise, cinnamon, ginger broth, bean sprouts, lime"
+    ],
+    recipeSteps: [
+      "Simmer aromatic ginger-star anise broth for 20 minutes.",
+      "Pour over cooked rice noodles and chicken; garnish with herbs and lime."
+    ]
   }
 ];
 
+const DEFAULT_PRICE_BY_CAT = {
+  Eggs: 65,
+  Vegetables: 75,
+  Soup: 70,
+  "Dal & Lentils": 80,
+  "Paneer & Dairy": 145,
+  "Chicken & Meat": 175,
+  "Rice & Roti": 75,
+  "Salads & Raita": 65,
+  Italian: 165,
+  Worldwide: 160,
+  Other: 90,
+};
+
 const indianRecipes = rawRecipes.map((item) => ({
   ...item,
+  estimatedPrice: item.estimatedPrice || DEFAULT_PRICE_BY_CAT[item.category] || 90,
   imageUrl: item.imageUrl || getRecipeImage(item.name, item.category),
 }));
 

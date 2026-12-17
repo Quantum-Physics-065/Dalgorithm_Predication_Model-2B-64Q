@@ -37,7 +37,7 @@ export function downloadWeeklyPlanPdf(plan, options = {}) {
     doc.setFontSize(9.5);
     const avg = plan.weeklyAverages;
     doc.text(
-      `Daily Average:  ${avg.calories} kcal   |   Protein: ${avg.protein}g   |   Carbs: ${avg.carbs}g   |   Fat: ${avg.fat}g   |   Fiber: ${avg.fiber}g`,
+      `Daily Average:  ${avg.calories} kcal  |  Protein: ${avg.protein}g  |  Carbs: ${avg.carbs}g  |  Fat: ${avg.fat}g  |  Est. Weekly Cost: Rs.${plan.weeklyTotalPrice || avg.estimatedPrice * 7 || 0}`,
       18,
       y + 7.5
     );
@@ -62,9 +62,9 @@ export function downloadWeeklyPlanPdf(plan, options = {}) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.text(
-      `Day Total: ${d.dailyTotals?.calories || 0} kcal  (${d.dailyTotals?.protein || 0}g P / ${
+      `Day Total: ${d.dailyTotals?.calories || 0} kcal (${d.dailyTotals?.protein || 0}g P / ${
         d.dailyTotals?.carbs || 0
-      }g C / ${d.dailyTotals?.fat || 0}g F)`,
+      }g C / ${d.dailyTotals?.fat || 0}g F) · Est. Rs.${d.dailyTotals?.estimatedPrice || 175}`,
       pageWidth - 18,
       y + 5.5,
       { align: 'right' }

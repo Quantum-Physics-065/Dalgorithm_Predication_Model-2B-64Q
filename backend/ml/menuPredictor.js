@@ -308,10 +308,16 @@ function predictDishes(items, query = {}, model = null) {
     category = 'All',
     spiceLevel = 'All',
     craving = '',
+    excludedIds = [],
   } = query;
+
+  const excludedSet = new Set((excludedIds || []).map((id) => String(id)));
 
   // Filter by hard constraints if specified
   let candidates = items.filter((item) => {
+    if (excludedSet.has(String(item._id)) || excludedSet.has(item.name)) {
+      return false;
+    }
     if (mealType !== 'All' && item.mealType !== 'Both' && item.mealType !== mealType) {
       return false;
     }
@@ -485,17 +491,27 @@ function generateWeeklyPlan(items, options = {}, model = null) {
     cuisine = 'All',
     season = getCurrentSeason(),
     craving = '',
+    excludedIds = [],
   } = options;
 
   const lunchRanked = predictDishes(
     items,
-    { macroPriority, dietType, cuisine, season, strictSeason: true, mealType: 'Lunch', craving },
+    { macroPriority, dietType, cuisine, season, strictSeason: true, mealType: 'Lunch', craving, excludedIds },
     model
   );
   const dinnerRanked = predictDishes(
     items,
-    { macroPriority, dietType, cuisine, season, strictSeason: true, mealType: 'Dinner', craving },
+    { macroPriority, dietType, cuisine, season, strictSeason: true, mealType: 'Dinner', craving, excludedIds },
     model
+  );
+
+  // Hearty Indian grain/rice sides to pair whenever a light Soup is picked for Dinner
+  const excludedSet = new Set((excludedIds || []).map((id) => String(id)));
+  const dinnerSides = items.filter(
+    (it) =>
+      !excludedSet.has(String(it._id)) &&
+      it.category === 'Rice & Roti' &&
+      isDishInSeason(it, season)
   );
 
   const usedCounts = {};
@@ -523,9 +539,25 @@ function generateWeeklyPlan(items, options = {}, model = null) {
     return best;
   }
 
-  const plan = days.map((day) => {
+  const plan = days.map((day, idx) => {
     const lunch = pickNext(lunchRanked, items);
-    const dinner = pickNext(dinnerRanked, items);
+    let dinner = pickNext(dinnerRanked, items);
+
+    // Indian Dinner Rule: never serve a lone light Soup for dinner — pair with Pulao / Khichdi / Roti
+    if (dinner.category === 'Soup' && dinnerSides.length > 0) {
+      const side = dinnerSides[idx % dinnerSides.length];
+      dinner = {
+        ...dinner,
+        name: `${dinner.name} + ${side.name}`,
+        category: `Soup & ${side.category}`,
+        calories: (dinner.calories || 0) + (side.calories || 0),
+        protein: (dinner.protein || 0) + (side.protein || 0),
+        carbs: (dinner.carbs || 0) + (side.carbs || 0),
+        fat: (dinner.fat || 0) + (side.fat || 0),
+        fiber: (dinner.fiber || 0) + (side.fiber || 0),
+        estimatedPrice: (dinner.estimatedPrice || 70) + (side.estimatedPrice || 75),
+      };
+    }
 
     return {
       day,
@@ -539,6 +571,7 @@ function generateWeeklyPlan(items, options = {}, model = null) {
         carbs: lunch.carbs,
         fat: lunch.fat,
         fiber: lunch.fiber,
+        estimatedPrice: lunch.estimatedPrice || 85,
         mlScore: lunch.mlScore,
         predictedClass: lunch.predictedClass,
       },
@@ -552,6 +585,7 @@ function generateWeeklyPlan(items, options = {}, model = null) {
         carbs: dinner.carbs,
         fat: dinner.fat,
         fiber: dinner.fiber,
+        estimatedPrice: dinner.estimatedPrice || 90,
         mlScore: dinner.mlScore,
         predictedClass: dinner.predictedClass,
       },
@@ -561,6 +595,7 @@ function generateWeeklyPlan(items, options = {}, model = null) {
         carbs: (lunch.carbs || 0) + (dinner.carbs || 0),
         fat: (lunch.fat || 0) + (dinner.fat || 0),
         fiber: (lunch.fiber || 0) + (dinner.fiber || 0),
+        estimatedPrice: (lunch.estimatedPrice || 85) + (dinner.estimatedPrice || 90),
       },
     };
   });

@@ -54,6 +54,15 @@ const DISH_IMAGES = {
   "Mexican High-Protein Bean & Egg Burrito Bowl": "https://images.unsplash.com/photo-1543339308-43e59d6b73a6?auto=format&fit=crop&w=800&q=80",
   "Thai Green Curry with Seasonal Veggies": "https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?auto=format&fit=crop&w=800&q=80",
   "Japanese Teriyaki Tofu & Sesame Bowl": "https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?auto=format&fit=crop&w=800&q=80",
+  "Shahi Veg Pulao & Boondi Raita": "https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=800&q=80",
+  "Homestyle Chicken Biryani": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80",
+  "Rajma Chawal (Red Kidney Beans & Rice)": "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80",
+  "Kadai Paneer & Butter Naan": "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=80",
+  "Aloo Paratha with Fresh Curd": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80",
+  "Middle Eastern Shakshuka (Spiced Baked Eggs)": "https://images.unsplash.com/photo-1590412200988-a436970781fa?auto=format&fit=crop&w=800&q=80",
+  "Korean Bibimbap Veg & Egg Bowl": "https://images.unsplash.com/photo-1553163147-622ab57be1c7?auto=format&fit=crop&w=800&q=80",
+  "Lebanese Falafel & Hummus Protein Plate": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80",
+  "Vietnamese Chicken Pho Noodle Bowl": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=800&q=80",
 };
 
 function getRecipeImage(name, category) {

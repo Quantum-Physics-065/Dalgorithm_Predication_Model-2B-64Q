@@ -38,6 +38,11 @@ const menuItemSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    estimatedPrice: {
+      type: Number,
+      default: 90,
+      min: 0,
+    },
     mealType: {
       type: String,
       enum: ['Lunch', 'Dinner', 'Both'],

@@ -25,6 +25,7 @@ const emptyForm = {
   seasons: ['All-Season'],
   localMarketNote: 'Available in local markets',
   imageUrl: '',
+  estimatedPrice: 90,
   mealType: 'Both',
   dietType: 'Veg',
   calories: 250,
@@ -54,6 +55,7 @@ export default function MenuFormModal({ isOpen, onClose, editingDish, onSaved })
         seasons: editingDish.seasons && editingDish.seasons.length > 0 ? editingDish.seasons : ['All-Season'],
         localMarketNote: editingDish.localMarketNote || 'Available in local markets',
         imageUrl: editingDish.imageUrl || '',
+        estimatedPrice: editingDish.estimatedPrice ?? 90,
         mealType: editingDish.mealType || 'Both',
         dietType: editingDish.dietType || 'Veg',
         calories: editingDish.calories ?? 250,
@@ -108,6 +110,7 @@ export default function MenuFormModal({ isOpen, onClose, editingDish, onSaved })
         fat: Number(form.fat),
         fiber: Number(form.fiber),
         prepTime: Number(form.prepTime),
+        estimatedPrice: Number(form.estimatedPrice) || 90,
       };
 
       const res = editingDish
@@ -220,14 +223,26 @@ export default function MenuFormModal({ isOpen, onClose, editingDish, onSaved })
             />
           </div>
 
-          <div className="form-group">
-            <label>Dish Image URL (optional)</label>
-            <input
-              className="form-control"
-              placeholder="https://... (auto-selected from category if left blank)"
-              value={form.imageUrl}
-              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-            />
+          <div className="form-row-2">
+            <div className="form-group">
+              <label>Dish Image URL (optional)</label>
+              <input
+                className="form-control"
+                placeholder="https://... (auto-selected if blank)"
+                value={form.imageUrl}
+                onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
+              <label>Estimated Price (₹ INR)</label>
+              <input
+                type="number"
+                className="form-control"
+                min={0}
+                value={form.estimatedPrice}
+                onChange={(e) => setForm({ ...form, estimatedPrice: e.target.value })}
+              />
+            </div>
           </div>
 
           <div className="form-row-2">

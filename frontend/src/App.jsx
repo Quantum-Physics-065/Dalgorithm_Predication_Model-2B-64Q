@@ -91,6 +91,26 @@ export default function App() {
     localStorage.setItem('dalgorithm_theme', theme);
   }, [theme]);
 
+  // "Don't suggest next time" excluded dish IDs
+  const [excludedIds, setExcludedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('dalgorithm_excluded_dishes') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('dalgorithm_excluded_dishes', JSON.stringify(excludedIds));
+  }, [excludedIds]);
+
+  const toggleExcludeDish = (dish) => {
+    const id = String(dish._id);
+    setExcludedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
   // Menu state
   const [menuItems, setMenuItems] = useState([]);
   const [loadingMenu, setLoadingMenu] = useState(true);
@@ -180,6 +200,7 @@ export default function App() {
         strictSeason: true,
         category: mlCategory,
         craving: mlCraving,
+        excludedIds,
       };
       if (macroPriority === 'custom') {
         body.targetProtein = Number(targetProtein);
@@ -209,6 +230,7 @@ export default function App() {
     targetCarbs,
     targetFat,
     targetCalories,
+    excludedIds,
   ]);
 
   const generateWeek = useCallback(async () => {
@@ -220,13 +242,14 @@ export default function App() {
           dietType: weekDiet,
           cuisine: weekCuisine,
           season: weekSeason,
+          excludedIds,
         }),
       });
       setWeekPlan(res);
     } catch (err) {
       showToast(err.message);
     }
-  }, [weekGoal, weekDiet, weekCuisine, weekSeason]);
+  }, [weekGoal, weekDiet, weekCuisine, weekSeason, excludedIds]);
 
   const fetchSavedPlans = useCallback(async () => {
     if (!user) {
@@ -521,12 +544,30 @@ export default function App() {
               </div>
             ) : (
               <div className="menu-grid">
-                {menuItems.map((dish, idx) => (
+                {menuItems.map((dish, idx) => {
+                  const isSkipped = excludedIds.includes(String(dish._id));
+                  return (
                   <article
                     key={dish._id}
                     className="dish-card scroll-reveal"
-                    style={{ transitionDelay: `${Math.min(idx * 45, 280)}ms` }}
+                    style={{
+                      transitionDelay: `${Math.min(idx * 45, 280)}ms`,
+                      opacity: isSkipped ? 0.55 : undefined,
+                    }}
                   >
+                    <label
+                      className="skip-checkbox-corner"
+                      title="Check to not suggest this dish next time"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSkipped}
+                        onChange={() => toggleExcludeDish(dish)}
+                      />
+                      <span>{isSkipped ? 'Skipped' : "Don't suggest"}</span>
+                    </label>
+
                     <div className="dish-thumb-wrap" onClick={() => setSelectedDish(dish)} style={{ cursor: 'pointer' }}>
                       <img
                         src={getDishImageUrl(dish)}
@@ -539,9 +580,7 @@ export default function App() {
                       />
                       <div className="dish-thumb-overlay">
                         <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
-                        <span className="badge badge-season">
-                          <Leaf size={11} /> {(dish.seasons || ['All-Season'])[0]}
-                        </span>
+                        <span className="badge badge-price">Est. ₹{dish.estimatedPrice || 90}</span>
                       </div>
                     </div>
 
@@ -552,6 +591,9 @@ export default function App() {
                     <div className="badge-row">
                       <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
                       <span className="badge badge-cat">{dish.category}</span>
+                      <span className="badge badge-season">
+                        <Leaf size={11} /> {(dish.seasons || ['All-Season'])[0]}
+                      </span>
                       <span className="badge badge-ml">{dish.predictedClass}</span>
                     </div>
 
@@ -590,7 +632,8 @@ export default function App() {
                       )}
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             )}
           </>
@@ -736,13 +779,20 @@ export default function App() {
             </aside>
 
             <section>
-              <div style={{ marginBottom: '1rem' }}>
-                <h2 style={{ fontSize: '1.45rem' }}>Dalgorithm ML Recommendations</h2>
-                <p style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
-                  {mlDietType !== 'All' ? `${mlDietType} · ` : ''}
-                  {mlSeason !== 'All' ? `${mlSeason} Market Available · ` : ''}
-                  Ranked by macro-distance & category fit ({predictions.length} matches)
-                </p>
+              <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.45rem' }}>Dalgorithm ML Recommendations</h2>
+                  <p style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
+                    {mlDietType !== 'All' ? `${mlDietType} · ` : ''}
+                    {mlSeason !== 'All' ? `${mlSeason} Market Available · ` : ''}
+                    Ranked by macro-distance & category fit ({predictions.length} matches)
+                  </p>
+                </div>
+                {excludedIds.length > 0 && (
+                  <button className="btn btn-secondary btn-sm" onClick={() => setExcludedIds([])}>
+                    Restore {excludedIds.length} Skipped Dish{excludedIds.length > 1 ? 'es' : ''}
+                  </button>
+                )}
               </div>
 
               <div className="menu-grid">
@@ -752,6 +802,19 @@ export default function App() {
                     className="dish-card scroll-reveal"
                     style={{ transitionDelay: `${Math.min(idx * 45, 280)}ms` }}
                   >
+                    <label
+                      className="skip-checkbox-corner"
+                      title="Check to not suggest this dish next time"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={excludedIds.includes(String(dish._id))}
+                        onChange={() => toggleExcludeDish(dish)}
+                      />
+                      <span>Don't suggest</span>
+                    </label>
+
                     <div className="dish-thumb-wrap" onClick={() => setSelectedDish(dish)} style={{ cursor: 'pointer' }}>
                       <img
                         src={getDishImageUrl(dish)}
@@ -770,6 +833,7 @@ export default function App() {
 
                     <div className="dish-header">
                       <h3 className="dish-title">{dish.name}</h3>
+                      <span className="badge badge-price">₹{dish.estimatedPrice || 90}</span>
                     </div>
 
                     <div className="badge-row">
@@ -864,6 +928,9 @@ export default function App() {
                   <span className="badge badge-egg">Carbs: {weekPlan.weeklyAverages.carbs}g / day</span>
                   <span className="badge badge-ml">Fat: {weekPlan.weeklyAverages.fat}g / day</span>
                   <span className="badge badge-season">Fiber: {weekPlan.weeklyAverages.fiber}g / day</span>
+                  <span className="badge badge-price">
+                    Est. Week Cost: ₹{weekPlan.weeklyTotalPrice || weekPlan.weeklyAverages.estimatedPrice * 7 || 1200}
+                  </span>
                 </div>
               )}
             </section>
@@ -895,9 +962,12 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div style={{ fontSize: '0.76rem', color: 'var(--muted)', textAlign: 'right' }}>
-                      Day Total: <strong>{d.dailyTotals.protein}g</strong> P · <strong>{d.dailyTotals.carbs}g</strong> C ·{' '}
-                      <strong>{d.dailyTotals.fat}g</strong> F
+                    <div style={{ fontSize: '0.76rem', color: 'var(--muted)', display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Est. ₹{d.dailyTotals.estimatedPrice || 175}</span>
+                      <span>
+                        Total: <strong>{d.dailyTotals.protein}g</strong> P · <strong>{d.dailyTotals.carbs}g</strong> C ·{' '}
+                        <strong>{d.dailyTotals.fat}g</strong> F
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -1018,6 +1088,64 @@ export default function App() {
           </section>
         )}
       </main>
+
+      {/* Comprehensive Footer */}
+      <footer className="app-footer">
+        <div className="footer-inner">
+          <div className="footer-grid">
+            <div className="footer-col">
+              <div className="brand" style={{ marginBottom: '0.65rem' }}>
+                <div className="brand-icon">
+                  <UtensilsCrossed size={18} />
+                </div>
+                <div>
+                  <div className="brand-title">Dalgorithm</div>
+                  <div className="brand-sub">Seasonal Menu & Macro ML Predictor</div>
+                </div>
+              </div>
+              <p style={{ fontSize: '0.84rem', color: 'var(--muted)', maxWidth: 320 }}>
+                Smart daily lunch & dinner planning across Indian, Italian & Worldwide recipes — powered by seasonal
+                local-market awareness, cost estimates, and ML macro optimization.
+              </p>
+            </div>
+
+            <div className="footer-col">
+              <h4>Navigation</h4>
+              <ul className="footer-links">
+                <li><button onClick={() => { setActiveTab('explore'); window.scrollTo(0, 0); }}>Explore & 3D Tiffin</button></li>
+                <li><button onClick={() => { setActiveTab('predict'); window.scrollTo(0, 0); }}>ML Macro Predictor</button></li>
+                <li><button onClick={() => { setActiveTab('weekly'); window.scrollTo(0, 0); }}>7-Day Weekly Menu</button></li>
+                <li><button onClick={() => { setActiveTab('manage'); window.scrollTo(0, 0); }}>Manage Menu (Account)</button></li>
+              </ul>
+            </div>
+
+            <div className="footer-col">
+              <h4>Quick Macro Goals</h4>
+              <ul className="footer-links">
+                <li><button onClick={() => { setMacroPriority('high-protein'); setActiveTab('predict'); window.scrollTo(0, 0); }}>More Protein Dishes</button></li>
+                <li><button onClick={() => { setMacroPriority('high-fat'); setActiveTab('predict'); window.scrollTo(0, 0); }}>More Healthy Fat</button></li>
+                <li><button onClick={() => { setMacroPriority('low-carb'); setActiveTab('predict'); window.scrollTo(0, 0); }}>Low Carb / Light</button></li>
+                <li><button onClick={() => { setMacroPriority('high-fiber'); setActiveTab('predict'); window.scrollTo(0, 0); }}>High Fiber</button></li>
+              </ul>
+            </div>
+
+            <div className="footer-col">
+              <h4>Season & Tools</h4>
+              <ul className="footer-links">
+                <li><button onClick={() => { setSeason('Winter'); setActiveTab('explore'); window.scrollTo(0, 0); }}>Winter Market Menu</button></li>
+                <li><button onClick={() => { setSeason('Summer'); setActiveTab('explore'); window.scrollTo(0, 0); }}>Summer Market Menu</button></li>
+                <li><button onClick={() => downloadWeeklyPlanPdf(weekPlan, { macroPriority: weekGoal, dietType: weekDiet, season: weekSeason })}>Download Weekly PDF</button></li>
+                <li><button onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>Switch to {theme === 'light' ? 'Dark' : 'Light'} Mode</button></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="footer-bottom">
+            <span>© {new Date().getFullYear()} Dalgorithm — Built with MERN + Machine Learning</span>
+            <span>{mlStatus ? `ML Engine v${mlStatus.version} · ${mlStatus.sampleCount} Recipes · ${mlStatus.accuracy}% Accuracy` : 'Dalgorithm ML Ready'}</span>
+          </div>
+        </div>
+      </footer>
 
       {/* Modals */}
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />

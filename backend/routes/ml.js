@@ -94,21 +94,24 @@ router.post('/weekly-plan', async (req, res) => {
         acc.carbs += d.dailyTotals.carbs;
         acc.fat += d.dailyTotals.fat;
         acc.fiber += d.dailyTotals.fiber;
+        acc.estimatedPrice += d.dailyTotals.estimatedPrice || 0;
         return acc;
       },
-      { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }
+      { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, estimatedPrice: 0 }
     );
 
     res.json({
       macroPriority: req.body?.macroPriority || 'balanced',
       dietType: req.body?.dietType || 'All',
       days: plan,
+      weeklyTotalPrice: weeklySummary.estimatedPrice,
       weeklyAverages: {
         calories: Math.round(weeklySummary.calories / 7),
         protein: Math.round(weeklySummary.protein / 7),
         carbs: Math.round(weeklySummary.carbs / 7),
         fat: Math.round(weeklySummary.fat / 7),
         fiber: Math.round(weeklySummary.fiber / 7),
+        estimatedPrice: Math.round(weeklySummary.estimatedPrice / 7),
       },
     });
   } catch (err) {
