@@ -38,7 +38,7 @@ export default function AuthModal({ isOpen, onClose }) {
         <div className="modal-header">
           <h2 style={{ fontSize: '1.35rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
             {mode === 'login' ? <Lock size={20} /> : <UserPlus size={20} />}
-            {mode === 'login' ? 'Sign In to RasoiML' : 'Create Your Account'}
+            {mode === 'login' ? 'Sign In to Dalgorithm' : 'Create Your Account'}
           </h2>
           <button className="btn btn-secondary btn-sm" onClick={onClose}>
             <X size={16} />

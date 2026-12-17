@@ -199,8 +199,21 @@ function classifyDish(item, model) {
   return bestClass;
 }
 
+function getCurrentSeason() {
+  const month = new Date().getMonth() + 1; // 1-12
+  if (month >= 3 && month <= 6) return 'Summer';
+  if (month >= 7 && month <= 10) return 'Monsoon';
+  return 'Winter';
+}
+
+function isDishInSeason(item, season) {
+  if (!season || season === 'All') return true;
+  const itemSeasons = item.seasons && item.seasons.length > 0 ? item.seasons : ['All-Season'];
+  return itemSeasons.includes('All-Season') || itemSeasons.includes(season);
+}
+
 /**
- * Predict & rank dishes based on user's macro goal, numeric targets, mealType, diet, and craving.
+ * Predict & rank dishes based on user's macro goal, numeric targets, mealType, diet, cuisine, season, and craving.
  */
 function predictDishes(items, query = {}, model = null) {
   const activeModel = model || loadModel(items);
@@ -212,6 +225,9 @@ function predictDishes(items, query = {}, model = null) {
     targetCalories,
     mealType = 'All',
     dietType = 'All',
+    cuisine = 'All',
+    season = getCurrentSeason(),
+    strictSeason = true,
     category = 'All',
     spiceLevel = 'All',
     craving = '',
@@ -225,6 +241,13 @@ function predictDishes(items, query = {}, model = null) {
     if (dietType !== 'All') {
       if (dietType === 'Veg' && item.dietType !== 'Veg') return false;
       if (dietType === 'Eggetarian' && item.dietType === 'Non-Veg') return false;
+      if (dietType === 'Non-Veg' && item.dietType !== 'Non-Veg') return false;
+    }
+    if (cuisine !== 'All' && (item.cuisine || 'Indian') !== cuisine) {
+      return false;
+    }
+    if (strictSeason && !isDishInSeason(item, season)) {
+      return false;
     }
     if (category !== 'All' && item.category !== category) {
       return false;
@@ -237,7 +260,12 @@ function predictDishes(items, query = {}, model = null) {
 
   // Fallback if filters are too strict
   if (candidates.length === 0) {
-    candidates = items;
+    candidates = items.filter((item) => {
+      if (dietType === 'Veg' && item.dietType !== 'Veg') return false;
+      if (dietType === 'Non-Veg' && item.dietType !== 'Non-Veg') return false;
+      return true;
+    });
+    if (candidates.length === 0) candidates = items;
   }
 
   // Build target standardized vector
@@ -324,6 +352,11 @@ function predictDishes(items, query = {}, model = null) {
       }
     }
 
+    const inSeason = isDishInSeason(item, season);
+    if (season !== 'All' && (item.seasons || []).includes(season)) {
+      mlScore += 4;
+    }
+
     mlScore = Math.min(99, Math.max(35, Math.round(mlScore)));
 
     const cal = Math.max(item.calories || 1, 1);
@@ -340,12 +373,16 @@ function predictDishes(items, query = {}, model = null) {
     } else if (predictedClass === 'high-fiber' || item.fiber >= 6) {
       reasons.push(`High fiber (${item.fiber}g fiber)`);
     } else {
-      reasons.push(`Balanced Indian macro profile`);
+      reasons.push(`Balanced macro profile`);
     }
-    reasons.push(`${item.category} • ${item.mealType}`);
+    reasons.push(`${item.cuisine || 'Indian'} • ${item.category}`);
+    if (season !== 'All') {
+      reasons.push(inSeason ? `In-season (${season})` : 'Off-season');
+    }
 
     return {
       ...item,
+      inSeason,
       predictedClass,
       mlScore,
       matchReason: reasons.join(' · '),
@@ -361,10 +398,24 @@ function predictDishes(items, query = {}, model = null) {
  */
 function generateWeeklyPlan(items, options = {}, model = null) {
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  const { macroPriority = 'balanced', dietType = 'All', craving = '' } = options;
+  const {
+    macroPriority = 'balanced',
+    dietType = 'All',
+    cuisine = 'All',
+    season = getCurrentSeason(),
+    craving = '',
+  } = options;
 
-  const lunchRanked = predictDishes(items, { macroPriority, dietType, mealType: 'Lunch', craving }, model);
-  const dinnerRanked = predictDishes(items, { macroPriority, dietType, mealType: 'Dinner', craving }, model);
+  const lunchRanked = predictDishes(
+    items,
+    { macroPriority, dietType, cuisine, season, strictSeason: true, mealType: 'Lunch', craving },
+    model
+  );
+  const dinnerRanked = predictDishes(
+    items,
+    { macroPriority, dietType, cuisine, season, strictSeason: true, mealType: 'Dinner', craving },
+    model
+  );
 
   const usedCounts = {};
   const recentCategories = [];
@@ -438,6 +489,8 @@ function generateWeeklyPlan(items, options = {}, model = null) {
 
 module.exports = {
   MACRO_CLASSES,
+  getCurrentSeason,
+  isDishInSeason,
   deriveMacroLabel,
   trainModel,
   loadModel,

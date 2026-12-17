@@ -22,7 +22,7 @@ app.use(express.json({ limit: '2mb' }));
 
 // API Routes
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, service: 'RasoiML MERN + ML API', timestamp: new Date().toISOString() });
+  res.json({ ok: true, service: 'Dalgorithm MERN + ML API', timestamp: new Date().toISOString() });
 });
 
 app.use('/api/auth', authRoutes);
@@ -47,10 +47,10 @@ async function seedAndTrain() {
     const docs = indianRecipes.map((item) => ({
       ...item,
       predictedClass: deriveMacroLabel(item),
-      authorName: 'RasoiML Kitchen',
+      authorName: 'Dalgorithm Kitchen',
     }));
     await MenuItem.insertMany(docs);
-    console.log(`Seeded ${docs.length} Indian lunch & dinner recipes into MongoDB.`);
+    console.log(`Seeded ${docs.length} Indian, Italian & Worldwide seasonal recipes into MongoDB.`);
   }
   const allItems = await MenuItem.find().lean();
   const artifact = trainModel(allItems);
@@ -73,7 +73,7 @@ async function startServer() {
   await seedAndTrain();
 
   app.listen(PORT, () => {
-    console.log(`RasoiML Server listening on http://localhost:${PORT}`);
+    console.log(`Dalgorithm Server listening on http://localhost:${PORT}`);
   });
 }
 

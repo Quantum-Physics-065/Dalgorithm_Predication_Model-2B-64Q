@@ -1,8 +1,11 @@
 const indianRecipes = [
-  // ==================== EGGS ====================
+  // ==================== EGGS (INDIAN) ====================
   {
     name: "Anda Bhurji (Indian Spiced Scrambled Eggs)",
     category: "Eggs",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Eggs, onions & tomatoes available year-round",
     mealType: "Both",
     dietType: "Eggetarian",
     calories: 280,
@@ -33,6 +36,9 @@ const indianRecipes = [
   {
     name: "Dhaba Style Egg Curry (Anda Masala)",
     category: "Eggs",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Pantry spices & eggs available all year",
     mealType: "Both",
     dietType: "Eggetarian",
     calories: 360,
@@ -62,6 +68,9 @@ const indianRecipes = [
   {
     name: "Palak Egg Curry",
     category: "Eggs",
+    cuisine: "Indian",
+    seasons: ["Winter"],
+    localMarketNote: "Fresh leafy palak (spinach) peaks in local winter markets",
     mealType: "Dinner",
     dietType: "Eggetarian",
     calories: 295,
@@ -89,6 +98,9 @@ const indianRecipes = [
   {
     name: "Masala Egg Omelette with Veggies",
     category: "Eggs",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Quick everyday kitchen staples",
     mealType: "Dinner",
     dietType: "Eggetarian",
     calories: 245,
@@ -101,8 +113,8 @@ const indianRecipes = [
     cravingTags: ["quick", "light", "protein-rich", "low-carb"],
     ingredients: [
       "3 eggs",
-      "1/4 cup chopped bell peppers & spinach",
-      "1 small onion, 1 green chili",
+      "1/4 cup chopped bell peppers & onion",
+      "1 green chili, coriander",
       "1/4 tsp black pepper, turmeric, salt",
       "1 tsp olive oil or ghee"
     ],
@@ -113,10 +125,13 @@ const indianRecipes = [
     ]
   },
 
-  // ==================== VEGETABLES (SABZI) ====================
+  // ==================== VEGETABLES (INDIAN SABZI) ====================
   {
     name: "Bhindi Masala (Dry Okra Stir-Fry)",
     category: "Vegetables",
+    cuisine: "Indian",
+    seasons: ["Summer", "Monsoon"],
+    localMarketNote: "Fresh tender bhindi (okra) is best in Summer & Monsoon",
     mealType: "Lunch",
     dietType: "Veg",
     calories: 185,
@@ -144,6 +159,9 @@ const indianRecipes = [
   {
     name: "Aloo Gobi (Spiced Cauliflower & Potato)",
     category: "Vegetables",
+    cuisine: "Indian",
+    seasons: ["Winter"],
+    localMarketNote: "Sweet, crisp winter cauliflower (phool gobi) in local markets",
     mealType: "Lunch",
     dietType: "Veg",
     calories: 230,
@@ -169,8 +187,66 @@ const indianRecipes = [
     ]
   },
   {
+    name: "Gajar Matar Sabzi (Winter Carrots & Green Peas)",
+    category: "Vegetables",
+    cuisine: "Indian",
+    seasons: ["Winter"],
+    localMarketNote: "Red winter carrots & fresh green matar peak in Winter",
+    mealType: "Lunch",
+    dietType: "Veg",
+    calories: 195,
+    protein: 6,
+    carbs: 26,
+    fat: 7,
+    fiber: 6,
+    prepTime: 20,
+    spiceLevel: "Mild",
+    cravingTags: ["homestyle", "high-fiber", "light", "quick"],
+    ingredients: [
+      "300g red winter carrots, cubed",
+      "1 cup fresh green peas (matar)",
+      "1/2 tsp cumin, turmeric, coriander powder",
+      "1 tbsp ghee, fresh coriander"
+    ],
+    recipeSteps: [
+      "Temper cumin seeds in ghee, add carrots and peas.",
+      "Add turmeric, coriander, and salt; cover and steam on low heat 12 minutes.",
+      "Garnish with fresh coriander and a squeeze of lemon."
+    ]
+  },
+  {
+    name: "Sarson ka Saag with Makki Roti",
+    category: "Vegetables",
+    cuisine: "Indian",
+    seasons: ["Winter"],
+    localMarketNote: "Classic Winter harvest mustard greens & bathua",
+    mealType: "Lunch",
+    dietType: "Veg",
+    calories: 360,
+    protein: 10,
+    carbs: 44,
+    fat: 16,
+    fiber: 8,
+    prepTime: 40,
+    spiceLevel: "Medium",
+    cravingTags: ["comfort", "homestyle", "high-fiber", "warm"],
+    ingredients: [
+      "300g mustard greens (sarson), 150g spinach",
+      "2 tbsp makki atta (cornmeal) for thickening + 2 makki rotis",
+      "Ginger, garlic, green chilies, 1 tbsp white butter or ghee"
+    ],
+    recipeSteps: [
+      "Boil mustard greens and spinach with ginger, garlic, and chilies; blend coarsely.",
+      "Stir in makki atta and simmer 15 minutes until velvety.",
+      "Serve with hot makki roti and a dollop of ghee."
+    ]
+  },
+  {
     name: "Baingan Bharta (Smoky Roasted Eggplant)",
     category: "Vegetables",
+    cuisine: "Indian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Large bhartha eggplants are sweetest in Winter",
     mealType: "Both",
     dietType: "Veg",
     calories: 175,
@@ -198,6 +274,9 @@ const indianRecipes = [
   {
     name: "Methi Malai Matar (Fenugreek & Peas in Cream)",
     category: "Vegetables",
+    cuisine: "Indian",
+    seasons: ["Winter"],
+    localMarketNote: "Fresh methi leaves & sweet peas are winter market staples",
     mealType: "Dinner",
     dietType: "Veg",
     calories: 340,
@@ -225,6 +304,9 @@ const indianRecipes = [
   {
     name: "Lauki Chana Dal (Bottle Gourd & Bengal Gram)",
     category: "Vegetables",
+    cuisine: "Indian",
+    seasons: ["Summer", "Monsoon"],
+    localMarketNote: "Cooling bottle gourd (lauki) thrives in Summer & Monsoon",
     mealType: "Both",
     dietType: "Veg",
     calories: 210,
@@ -250,8 +332,39 @@ const indianRecipes = [
 
   // ==================== SOUP & RASAM ====================
   {
+    name: "Sweet Corn & Vegetable Soup (Indo-Chinese)",
+    category: "Soup",
+    cuisine: "Indian",
+    seasons: ["Monsoon", "Summer"],
+    localMarketNote: "Fresh sweet corn (bhutta) is seasonal in Monsoon & Summer — not fresh in Winter",
+    mealType: "Dinner",
+    dietType: "Veg",
+    calories: 145,
+    protein: 4,
+    carbs: 24,
+    fat: 4,
+    fiber: 3,
+    prepTime: 20,
+    spiceLevel: "Mild",
+    cravingTags: ["light", "warm", "comfort"],
+    ingredients: [
+      "1 cup fresh sweet corn kernels",
+      "1/2 cup finely diced carrots & beans",
+      "1 tsp crushed black pepper, 1 tsp soy sauce",
+      "1 tsp cornstarch slurry, spring onions"
+    ],
+    recipeSteps: [
+      "Simmer half the corn blended with water and the remaining whole kernels with veggies.",
+      "Season with salt, white/black pepper, and soy sauce.",
+      "Thicken lightly with cornstarch slurry and garnish with spring onions."
+    ]
+  },
+  {
     name: "Tomato Dhaniya Shorba (Indian Spiced Tomato Soup)",
     category: "Soup",
+    cuisine: "Indian",
+    seasons: ["All-Season", "Winter"],
+    localMarketNote: "Ripe winter tomatoes & fresh coriander are abundant",
     mealType: "Dinner",
     dietType: "Veg",
     calories: 115,
@@ -277,6 +390,9 @@ const indianRecipes = [
   {
     name: "Palak Lasooni Soup (Spinach & Garlic Indian Soup)",
     category: "Soup",
+    cuisine: "Indian",
+    seasons: ["Winter"],
+    localMarketNote: "Peak winter spinach & green garlic",
     mealType: "Dinner",
     dietType: "Veg",
     calories: 130,
@@ -303,6 +419,9 @@ const indianRecipes = [
   {
     name: "Moong Dal & Ginger Soup",
     category: "Soup",
+    cuisine: "Indian",
+    seasons: ["All-Season", "Winter"],
+    localMarketNote: "Year-round pantry dal with warming ginger for winter",
     mealType: "Dinner",
     dietType: "Veg",
     calories: 165,
@@ -328,6 +447,9 @@ const indianRecipes = [
   {
     name: "South Indian Pepper Rasam",
     category: "Soup",
+    cuisine: "Indian",
+    seasons: ["All-Season", "Monsoon", "Winter"],
+    localMarketNote: "Immunity-boosting pepper & tamarind available all year",
     mealType: "Both",
     dietType: "Veg",
     calories: 95,
@@ -355,6 +477,9 @@ const indianRecipes = [
   {
     name: "Dal Tadka (Yellow Lentil Tempered)",
     category: "Dal & Lentils",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Everyday Indian pantry staple",
     mealType: "Both",
     dietType: "Veg",
     calories: 240,
@@ -374,12 +499,15 @@ const indianRecipes = [
     recipeSteps: [
       "Pressure cook washed dal with turmeric and salt for 3 whistles.",
       "Heat ghee in a tadka pan; splutter cumin, garlic, dried red chili, and hing.",
-      "Add onions and tomatoes if making double tadka, pour over dal."
+      "Pour sizzling tadka over dal and garnish with coriander."
     ]
   },
   {
     name: "Dal Makhani (Creamy Black Lentils)",
     category: "Dal & Lentils",
+    cuisine: "Indian",
+    seasons: ["All-Season", "Winter"],
+    localMarketNote: "Rich slow-simmered lentils great for cool evenings",
     mealType: "Dinner",
     dietType: "Veg",
     calories: 385,
@@ -406,6 +534,9 @@ const indianRecipes = [
   {
     name: "Punjabi Chana Masala (Chickpea Curry)",
     category: "Dal & Lentils",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Dried chickpeas available year-round",
     mealType: "Lunch",
     dietType: "Veg",
     calories: 290,
@@ -423,7 +554,7 @@ const indianRecipes = [
       "1.5 tbsp oil"
     ],
     recipeSteps: [
-      "Boil soaked chickpeas with a tea bag (for color) and salt until tender.",
+      "Boil soaked chickpeas until tender.",
       "Sauté onions, ginger-garlic, and tomatoes with chana masala.",
       "Add boiled chickpeas and simmer 12 minutes; mash a few for thick gravy."
     ]
@@ -431,6 +562,9 @@ const indianRecipes = [
   {
     name: "Sprouted Moong & Matki Usal",
     category: "Dal & Lentils",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Fresh sprouts available in all seasons",
     mealType: "Lunch",
     dietType: "Veg",
     calories: 220,
@@ -458,6 +592,9 @@ const indianRecipes = [
   {
     name: "Palak Paneer (Spinach & Cottage Cheese)",
     category: "Paneer & Dairy",
+    cuisine: "Indian",
+    seasons: ["Winter"],
+    localMarketNote: "Fresh winter palak makes this naturally sweet & vibrant",
     mealType: "Both",
     dietType: "Veg",
     calories: 320,
@@ -483,6 +620,9 @@ const indianRecipes = [
   {
     name: "Paneer Bhurji (Spiced Scrambled Paneer)",
     category: "Paneer & Dairy",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Fresh paneer available daily at local dairies",
     mealType: "Both",
     dietType: "Veg",
     calories: 350,
@@ -496,7 +636,7 @@ const indianRecipes = [
     ingredients: [
       "200g fresh paneer, crumbled",
       "1 onion, 1 tomato, 1/2 capsicum",
-      "1/2 tsp cumin, turmeric, pav bhaji or garam masala",
+      "1/2 tsp cumin, turmeric, garam masala",
       "1 tbsp ghee or butter"
     ],
     recipeSteps: [
@@ -508,6 +648,9 @@ const indianRecipes = [
   {
     name: "Tandoori Paneer Tikka Bowl",
     category: "Paneer & Dairy",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Year-round dairy & bell peppers",
     mealType: "Dinner",
     dietType: "Veg",
     calories: 335,
@@ -535,6 +678,9 @@ const indianRecipes = [
   {
     name: "Homestyle Indian Chicken Curry",
     category: "Chicken & Meat",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Available year-round",
     mealType: "Both",
     dietType: "Non-Veg",
     calories: 370,
@@ -560,6 +706,9 @@ const indianRecipes = [
   {
     name: "Tandoori Chicken (High-Protein Grill)",
     category: "Chicken & Meat",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Available year-round",
     mealType: "Dinner",
     dietType: "Non-Veg",
     calories: 310,
@@ -585,6 +734,9 @@ const indianRecipes = [
   {
     name: "Keema Matar (Minced Chicken & Peas)",
     category: "Chicken & Meat",
+    cuisine: "Indian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Best in Winter with fresh green matar",
     mealType: "Both",
     dietType: "Non-Veg",
     calories: 345,
@@ -607,11 +759,41 @@ const indianRecipes = [
       "Add tomatoes, peas, and spices; cover and simmer 12 minutes."
     ]
   },
+  {
+    name: "Goan Masala Fish Curry",
+    category: "Chicken & Meat",
+    cuisine: "Indian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Fresh catch & coconut available in local markets",
+    mealType: "Lunch",
+    dietType: "Non-Veg",
+    calories: 330,
+    protein: 31,
+    carbs: 8,
+    fat: 19,
+    fiber: 2,
+    prepTime: 30,
+    spiceLevel: "Spicy",
+    cravingTags: ["protein-rich", "spicy", "healthy-fat"],
+    ingredients: [
+      "250g firm fish fillets (rohu, surmai, or pomfret)",
+      "1/2 cup grated coconut, 4 Kashmiri chilies, tamarind",
+      "Turmeric, garlic, coriander seeds, 1 tbsp coconut oil"
+    ],
+    recipeSteps: [
+      "Grind coconut, chilies, tamarind, garlic, and spices into a smooth paste.",
+      "Simmer paste with 1 cup water and salt.",
+      "Gently slide in fish pieces and poach 7 minutes."
+    ]
+  },
 
   // ==================== RICE & ROTI ====================
   {
     name: "Moong Dal Khichdi with Ghee",
     category: "Rice & Roti",
+    cuisine: "Indian",
+    seasons: ["All-Season", "Winter"],
+    localMarketNote: "Warm comfort staple for all seasons",
     mealType: "Dinner",
     dietType: "Veg",
     calories: 310,
@@ -625,8 +807,7 @@ const indianRecipes = [
     ingredients: [
       "1/2 cup rice, 1/2 cup yellow moong dal",
       "1/2 tsp cumin, turmeric, hing",
-      "1 tbsp pure desi ghee",
-      "Mixed veggies (optional)"
+      "1 tbsp pure desi ghee"
     ],
     recipeSteps: [
       "Wash rice and dal together; pressure cook with turmeric and 3.5 cups water.",
@@ -637,6 +818,9 @@ const indianRecipes = [
   {
     name: "Jeera Rice & Ghee Phulka Combo",
     category: "Rice & Roti",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Everyday Indian grain staples",
     mealType: "Lunch",
     dietType: "Veg",
     calories: 330,
@@ -660,6 +844,9 @@ const indianRecipes = [
   {
     name: "Methi Thepla (Spiced Fenugreek Flatbread)",
     category: "Rice & Roti",
+    cuisine: "Indian",
+    seasons: ["Winter"],
+    localMarketNote: "Fresh green methi leaves peak in Winter",
     mealType: "Both",
     dietType: "Veg",
     calories: 255,
@@ -686,6 +873,9 @@ const indianRecipes = [
   {
     name: "High-Protein Sprouted Moong & Paneer Salad",
     category: "Salads & Raita",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Fresh sprouts & paneer available year-round",
     mealType: "Both",
     dietType: "Veg",
     calories: 235,
@@ -710,6 +900,9 @@ const indianRecipes = [
   {
     name: "Cucumber Mint Raita & Roasted Flax",
     category: "Salads & Raita",
+    cuisine: "Indian",
+    seasons: ["Summer"],
+    localMarketNote: "Cooling cucumber & mint are ideal for Summer",
     mealType: "Lunch",
     dietType: "Veg",
     calories: 145,
@@ -729,6 +922,221 @@ const indianRecipes = [
     recipeSteps: [
       "Whisk curd until smooth; fold in grated cucumber and mint.",
       "Top with roasted flaxseed powder, cumin, and black salt."
+    ]
+  },
+
+  // ==================== ITALIAN ====================
+  {
+    name: "High-Protein Basil Pesto Chicken Pasta",
+    category: "Italian",
+    cuisine: "Italian",
+    seasons: ["All-Season"],
+    localMarketNote: "Whole-wheat penne, basil, chicken & olive oil available all year",
+    mealType: "Both",
+    dietType: "Non-Veg",
+    calories: 430,
+    protein: 34,
+    carbs: 38,
+    fat: 16,
+    fiber: 5,
+    prepTime: 25,
+    spiceLevel: "Mild",
+    cravingTags: ["protein-rich", "creamy", "quick"],
+    ingredients: [
+      "80g whole-wheat penne pasta",
+      "180g grilled chicken breast strips",
+      "2 tbsp fresh basil pesto, 1 tbsp parmesan",
+      "Cherry tomatoes, garlic"
+    ],
+    recipeSteps: [
+      "Boil whole-wheat penne al dente and reserve 1/4 cup pasta water.",
+      "Sear garlic-seasoned chicken strips in a skillet.",
+      "Toss pasta, chicken, cherry tomatoes, and basil pesto with a splash of pasta water."
+    ]
+  },
+  {
+    name: "Spinach & Ricotta Whole-Wheat Pasta",
+    category: "Italian",
+    cuisine: "Italian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Fresh winter spinach pairs well with creamy ricotta/paneer",
+    mealType: "Dinner",
+    dietType: "Veg",
+    calories: 380,
+    protein: 18,
+    carbs: 42,
+    fat: 15,
+    fiber: 6,
+    prepTime: 25,
+    spiceLevel: "Mild",
+    cravingTags: ["creamy", "comfort", "healthy-fat"],
+    ingredients: [
+      "80g whole-wheat fusilli",
+      "150g fresh spinach, 1/3 cup ricotta or crumbled paneer",
+      "3 cloves garlic, 1 tbsp olive oil, black pepper, nutmeg"
+    ],
+    recipeSteps: [
+      "Sauté garlic and spinach in olive oil until wilted.",
+      "Toss with boiled pasta, ricotta, pasta water, and freshly cracked black pepper."
+    ]
+  },
+  {
+    name: "Italian Minestrone Seasonal Veg Soup",
+    category: "Italian",
+    cuisine: "Italian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Loaded with winter carrots, beans, tomatoes & kidney beans",
+    mealType: "Dinner",
+    dietType: "Veg",
+    calories: 195,
+    protein: 9,
+    carbs: 28,
+    fat: 5,
+    fiber: 7,
+    prepTime: 30,
+    spiceLevel: "Mild",
+    cravingTags: ["warm", "light", "high-fiber", "comfort"],
+    ingredients: [
+      "1/2 cup boiled kidney beans (rajma)",
+      "Diced carrots, zucchini/cabbage, celery, tomatoes",
+      "2 tbsp small pasta, Italian herbs, 1 tsp olive oil"
+    ],
+    recipeSteps: [
+      "Sauté garlic, carrots, and celery in olive oil.",
+      "Add crushed tomatoes, vegetable broth, herbs, and kidney beans; simmer 15 minutes.",
+      "Add pasta for the final 8 minutes and serve warm."
+    ]
+  },
+  {
+    name: "Arrabbiata Chickpea & Garlic Penne",
+    category: "Italian",
+    cuisine: "Italian",
+    seasons: ["All-Season"],
+    localMarketNote: "Pantry pasta, chickpeas & tomatoes",
+    mealType: "Lunch",
+    dietType: "Veg",
+    calories: 365,
+    protein: 15,
+    carbs: 54,
+    fat: 9,
+    fiber: 9,
+    prepTime: 25,
+    spiceLevel: "Spicy",
+    cravingTags: ["spicy", "high-fiber", "comfort"],
+    ingredients: [
+      "80g penne pasta, 1/2 cup boiled chickpeas",
+      "1 cup crushed tomatoes, 4 cloves garlic, chili flakes",
+      "1 tbsp olive oil, fresh basil"
+    ],
+    recipeSteps: [
+      "Simmer garlic and chili flakes in olive oil, add crushed tomatoes for spicy arrabbiata sauce.",
+      "Fold in boiled chickpeas and al dente penne; garnish with basil."
+    ]
+  },
+
+  // ==================== WORLDWIDE ====================
+  {
+    name: "Mediterranean Grilled Chicken & Quinoa Bowl",
+    category: "Worldwide",
+    cuisine: "Worldwide",
+    seasons: ["All-Season"],
+    localMarketNote: "Quinoa, chicken, cucumber & olive oil available year-round",
+    mealType: "Lunch",
+    dietType: "Non-Veg",
+    calories: 410,
+    protein: 36,
+    carbs: 34,
+    fat: 14,
+    fiber: 6,
+    prepTime: 25,
+    spiceLevel: "Mild",
+    cravingTags: ["protein-rich", "healthy", "light"],
+    ingredients: [
+      "180g herb-grilled chicken breast",
+      "1/2 cup cooked quinoa",
+      "Cucumber, cherry tomatoes, olives, 1 tbsp olive oil & lemon"
+    ],
+    recipeSteps: [
+      "Grill oregano-lemon marinated chicken breast and slice.",
+      "Assemble bowl with fluffy quinoa, diced veggies, olives, and lemon-olive oil dressing."
+    ]
+  },
+  {
+    name: "Mexican High-Protein Bean & Egg Burrito Bowl",
+    category: "Worldwide",
+    cuisine: "Worldwide",
+    seasons: ["All-Season"],
+    localMarketNote: "Rajma/black beans, eggs & salsa ingredients available all year",
+    mealType: "Both",
+    dietType: "Eggetarian",
+    calories: 375,
+    protein: 23,
+    carbs: 36,
+    fat: 15,
+    fiber: 9,
+    prepTime: 20,
+    spiceLevel: "Medium",
+    cravingTags: ["protein-rich", "high-fiber", "quick", "spicy"],
+    ingredients: [
+      "2 boiled or fried eggs",
+      "1/2 cup spiced black beans or rajma",
+      "1/2 cup brown rice or cauliflower rice, tomato-onion salsa, 1/4 avocado or curd"
+    ],
+    recipeSteps: [
+      "Warm beans with cumin and chili powder.",
+      "Layer rice, spiced beans, fresh tomato salsa, and top with eggs."
+    ]
+  },
+  {
+    name: "Thai Green Curry with Seasonal Veggies",
+    category: "Worldwide",
+    cuisine: "Worldwide",
+    seasons: ["All-Season", "Winter"],
+    localMarketNote: "Use winter broccoli/peas or summer zucchini/beans",
+    mealType: "Dinner",
+    dietType: "Veg",
+    calories: 340,
+    protein: 11,
+    carbs: 22,
+    fat: 24,
+    fiber: 5,
+    prepTime: 25,
+    spiceLevel: "Spicy",
+    cravingTags: ["creamy", "healthy-fat", "spicy", "warm"],
+    ingredients: [
+      "1 cup coconut milk",
+      "2 tbsp Thai green curry paste",
+      "100g tofu or paneer, broccoli, carrots, bell peppers"
+    ],
+    recipeSteps: [
+      "Sauté Thai green curry paste in 1 tsp oil until fragrant.",
+      "Pour in coconut milk, simmer veggies and tofu/paneer for 10 minutes."
+    ]
+  },
+  {
+    name: "Japanese Teriyaki Tofu & Sesame Bowl",
+    category: "Worldwide",
+    cuisine: "Worldwide",
+    seasons: ["All-Season"],
+    localMarketNote: "Tofu, soy sauce & sesame available year-round",
+    mealType: "Dinner",
+    dietType: "Veg",
+    calories: 330,
+    protein: 20,
+    carbs: 36,
+    fat: 11,
+    fiber: 4,
+    prepTime: 20,
+    spiceLevel: "Mild",
+    cravingTags: ["protein-rich", "quick", "light"],
+    ingredients: [
+      "180g firm tofu, cubed",
+      "2 tbsp soy sauce, 1 tsp honey, grated ginger & garlic",
+      "1/2 cup steamed rice, sesame seeds, steamed broccoli"
+    ],
+    recipeSteps: [
+      "Pan-sear tofu cubes until golden crisp.",
+      "Glaze with soy-ginger-honey teriyaki sauce and serve over rice with broccoli."
     ]
   }
 ];

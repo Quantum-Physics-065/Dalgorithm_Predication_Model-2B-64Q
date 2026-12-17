@@ -8,13 +8,18 @@ const router = express.Router();
 // GET /api/menu — public browsing with filters
 router.get('/', async (req, res) => {
   try {
-    const { category, mealType, dietType, macroClass, search, craving } = req.query;
+    const { category, cuisine, season, mealType, dietType, macroClass, search, craving } = req.query;
     const filter = {};
 
     if (category && category !== 'All') filter.category = category;
+    if (cuisine && cuisine !== 'All') filter.cuisine = cuisine;
+    if (season && season !== 'All') {
+      filter.seasons = { $in: [season, 'All-Season'] };
+    }
     if (dietType && dietType !== 'All') {
       if (dietType === 'Veg') filter.dietType = 'Veg';
       else if (dietType === 'Eggetarian') filter.dietType = { $in: ['Veg', 'Eggetarian'] };
+      else if (dietType === 'Non-Veg') filter.dietType = 'Non-Veg';
     }
     if (mealType && mealType !== 'All') {
       filter.mealType = { $in: [mealType, 'Both'] };

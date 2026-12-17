@@ -6,6 +6,7 @@ const {
   predictDishes,
   generateWeeklyPlan,
   deriveMacroLabel,
+  getCurrentSeason,
 } = require('../ml/menuPredictor');
 
 const router = express.Router();
@@ -17,6 +18,7 @@ router.get('/status', async (req, res) => {
     const model = loadModel(items);
     res.json({
       status: 'ready',
+      currentSeason: getCurrentSeason(),
       version: model.version,
       trainedAt: model.trainedAt,
       sampleCount: model.sampleCount,

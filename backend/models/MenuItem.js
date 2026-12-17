@@ -15,8 +15,24 @@ const menuItemSchema = new mongoose.Schema(
         'Chicken & Meat',
         'Rice & Roti',
         'Salads & Raita',
+        'Italian',
+        'Worldwide',
         'Other',
       ],
+    },
+    cuisine: {
+      type: String,
+      enum: ['Indian', 'Italian', 'Worldwide'],
+      default: 'Indian',
+    },
+    seasons: {
+      type: [String],
+      enum: ['Winter', 'Summer', 'Monsoon', 'All-Season'],
+      default: ['All-Season'],
+    },
+    localMarketNote: {
+      type: String,
+      default: 'Available year-round in local markets',
     },
     mealType: {
       type: String,
@@ -44,7 +60,7 @@ const menuItemSchema = new mongoose.Schema(
     recipeSteps: [{ type: String }],
     predictedClass: { type: String, default: 'balanced' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
-    authorName: { type: String, default: 'RasoiML Kitchen' },
+    authorName: { type: String, default: 'Dalgorithm Kitchen' },
   },
   { timestamps: true }
 );

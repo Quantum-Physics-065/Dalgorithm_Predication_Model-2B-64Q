@@ -11,12 +11,19 @@ const CATEGORIES = [
   'Chicken & Meat',
   'Rice & Roti',
   'Salads & Raita',
+  'Italian',
+  'Worldwide',
   'Other',
 ];
+
+const SEASONS = ['All-Season', 'Winter', 'Summer', 'Monsoon'];
 
 const emptyForm = {
   name: '',
   category: 'Vegetables',
+  cuisine: 'Indian',
+  seasons: ['All-Season'],
+  localMarketNote: 'Available in local markets',
   mealType: 'Both',
   dietType: 'Veg',
   calories: 250,
@@ -42,6 +49,9 @@ export default function MenuFormModal({ isOpen, onClose, editingDish, onSaved })
       setForm({
         name: editingDish.name || '',
         category: editingDish.category || 'Vegetables',
+        cuisine: editingDish.cuisine || 'Indian',
+        seasons: editingDish.seasons && editingDish.seasons.length > 0 ? editingDish.seasons : ['All-Season'],
+        localMarketNote: editingDish.localMarketNote || 'Available in local markets',
         mealType: editingDish.mealType || 'Both',
         dietType: editingDish.dietType || 'Veg',
         calories: editingDish.calories ?? 250,
@@ -169,6 +179,43 @@ export default function MenuFormModal({ isOpen, onClose, editingDish, onSaved })
                 <option value="Dinner">Dinner Only</option>
               </select>
             </div>
+          </div>
+
+          <div className="form-row-2">
+            <div className="form-group">
+              <label>Cuisine</label>
+              <select
+                className="form-control"
+                value={form.cuisine}
+                onChange={(e) => setForm({ ...form, cuisine: e.target.value })}
+              >
+                <option value="Indian">Indian</option>
+                <option value="Italian">Italian</option>
+                <option value="Worldwide">Worldwide</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Best Season (Market Availability)</label>
+              <select
+                className="form-control"
+                value={form.seasons[0] || 'All-Season'}
+                onChange={(e) => setForm({ ...form, seasons: [e.target.value] })}
+              >
+                {SEASONS.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label>Local Market Note</label>
+            <input
+              className="form-control"
+              placeholder="e.g. Fresh winter spinach & green peas in local market"
+              value={form.localMarketNote}
+              onChange={(e) => setForm({ ...form, localMarketNote: e.target.value })}
+            />
           </div>
 
           <div className="form-row-2">

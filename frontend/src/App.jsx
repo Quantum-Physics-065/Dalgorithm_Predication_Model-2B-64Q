@@ -14,12 +14,18 @@ import {
   RefreshCw,
   BookmarkCheck,
   Lock,
+  Sun,
+  Moon,
+  FileDown,
+  Leaf,
 } from 'lucide-react';
 import { apiFetch } from './api';
 import { useAuth } from './context/AuthContext';
 import AuthModal from './components/AuthModal';
 import DishModal from './components/DishModal';
 import MenuFormModal from './components/MenuFormModal';
+import Tiffin3DScroll from './components/Tiffin3DScroll';
+import { downloadWeeklyPlanPdf } from './utils/pdfExport';
 
 const CATEGORIES = [
   'All',
@@ -31,7 +37,19 @@ const CATEGORIES = [
   'Chicken & Meat',
   'Rice & Roti',
   'Salads & Raita',
+  'Italian',
+  'Worldwide',
 ];
+
+const CUISINES = ['All', 'Indian', 'Italian', 'Worldwide'];
+const SEASONS = ['Winter', 'Summer', 'Monsoon', 'All'];
+
+function detectCurrentSeason() {
+  const m = new Date().getMonth() + 1;
+  if (m >= 3 && m <= 6) return 'Summer';
+  if (m >= 7 && m <= 10) return 'Monsoon';
+  return 'Winter';
+}
 
 const CRAVINGS = [
   { label: 'Anything Homestyle', value: '' },
@@ -46,10 +64,10 @@ const CRAVINGS = [
 
 const MACRO_GOALS = [
   { id: 'high-protein', title: 'More Protein', desc: 'Eggs, Chicken, Paneer, Dal' },
-  { id: 'high-fat', title: 'More Healthy Fat', desc: 'Ghee, Cream, Paneer, Nuts' },
+  { id: 'high-fat', title: 'More Healthy Fat', desc: 'Ghee, Cream, Paneer, Olive Oil' },
   { id: 'low-carb', title: 'Low Carb / Light', desc: 'Soups, Omelettes, Sabzi' },
   { id: 'high-fiber', title: 'High Fiber', desc: 'Veggies, Sprouts, Lentils' },
-  { id: 'balanced', title: 'Balanced Indian', desc: 'Everyday Lunch & Dinner' },
+  { id: 'balanced', title: 'Balanced Meal', desc: 'Everyday Lunch & Dinner' },
   { id: 'custom', title: 'Custom Macros', desc: 'Set exact Carbs/Protein/Fat' },
 ];
 
@@ -63,10 +81,19 @@ export default function App() {
   const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState('explore');
 
+  // Dark / Light Theme
+  const [theme, setTheme] = useState(() => localStorage.getItem('dalgorithm_theme') || 'light');
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('dalgorithm_theme', theme);
+  }, [theme]);
+
   // Menu state
   const [menuItems, setMenuItems] = useState([]);
   const [loadingMenu, setLoadingMenu] = useState(true);
   const [category, setCategory] = useState('All');
+  const [cuisine, setCuisine] = useState('All');
+  const [season, setSeason] = useState(() => detectCurrentSeason());
   const [mealType, setMealType] = useState('All');
   const [dietType, setDietType] = useState('All');
   const [craving, setCraving] = useState('');
@@ -77,6 +104,8 @@ export default function App() {
   const [macroPriority, setMacroPriority] = useState('high-protein');
   const [mlMealType, setMlMealType] = useState('All');
   const [mlDietType, setMlDietType] = useState('All');
+  const [mlCuisine, setMlCuisine] = useState('All');
+  const [mlSeason, setMlSeason] = useState(() => detectCurrentSeason());
   const [mlCategory, setMlCategory] = useState('All');
   const [mlCraving, setMlCraving] = useState('');
   const [targetProtein, setTargetProtein] = useState(25);
@@ -90,6 +119,8 @@ export default function App() {
   const [weekPlan, setWeekPlan] = useState(null);
   const [weekGoal, setWeekGoal] = useState('balanced');
   const [weekDiet, setWeekDiet] = useState('All');
+  const [weekCuisine, setWeekCuisine] = useState('All');
+  const [weekSeason, setWeekSeason] = useState(() => detectCurrentSeason());
   const [savedPlans, setSavedPlans] = useState([]);
   const [planNotice, setPlanNotice] = useState('');
 
@@ -110,6 +141,8 @@ export default function App() {
     try {
       const params = new URLSearchParams();
       if (category !== 'All') params.set('category', category);
+      if (cuisine !== 'All') params.set('cuisine', cuisine);
+      if (season !== 'All') params.set('season', season);
       if (mealType !== 'All') params.set('mealType', mealType);
       if (dietType !== 'All') params.set('dietType', dietType);
       if (craving) params.set('craving', craving);
@@ -121,7 +154,7 @@ export default function App() {
     } finally {
       setLoadingMenu(false);
     }
-  }, [category, mealType, dietType, craving, search]);
+  }, [category, cuisine, season, mealType, dietType, craving, search]);
 
   const fetchMlStatus = useCallback(async () => {
     try {
@@ -139,6 +172,9 @@ export default function App() {
         macroPriority,
         mealType: mlMealType,
         dietType: mlDietType,
+        cuisine: mlCuisine,
+        season: mlSeason,
+        strictSeason: true,
         category: mlCategory,
         craving: mlCraving,
       };
@@ -162,6 +198,8 @@ export default function App() {
     macroPriority,
     mlMealType,
     mlDietType,
+    mlCuisine,
+    mlSeason,
     mlCategory,
     mlCraving,
     targetProtein,
@@ -174,13 +212,18 @@ export default function App() {
     try {
       const res = await apiFetch('/ml/weekly-plan', {
         method: 'POST',
-        body: JSON.stringify({ macroPriority: weekGoal, dietType: weekDiet }),
+        body: JSON.stringify({
+          macroPriority: weekGoal,
+          dietType: weekDiet,
+          cuisine: weekCuisine,
+          season: weekSeason,
+        }),
       });
       setWeekPlan(res);
     } catch (err) {
       showToast(err.message);
     }
-  }, [weekGoal, weekDiet]);
+  }, [weekGoal, weekDiet, weekCuisine, weekSeason]);
 
   const fetchSavedPlans = useCallback(async () => {
     if (!user) {
@@ -232,7 +275,7 @@ export default function App() {
       setAuthModalOpen(true);
       return;
     }
-    if (!window.confirm(`Remove "${dish.name}" from the menu?`)) return;
+    if (!window.confirm(`Remove "${dish.name}" from Dalgorithm menu?`)) return;
     try {
       await apiFetch(`/menu/${dish._id}`, { method: 'DELETE' });
       showToast(`Deleted "${dish.name}" and updated ML model.`);
@@ -248,7 +291,7 @@ export default function App() {
     try {
       const res = await apiFetch('/ml/train', { method: 'POST' });
       setMlStatus(res);
-      showToast(`ML Model retrained on ${res.sampleCount} dishes (${res.accuracy}% LOO-CV accuracy).`);
+      showToast(`Dalgorithm ML retrained on ${res.sampleCount} dishes (${res.accuracy}% LOO-CV accuracy).`);
       runPrediction();
     } catch (err) {
       showToast(err.message);
@@ -265,14 +308,14 @@ export default function App() {
       await apiFetch('/plans', {
         method: 'POST',
         body: JSON.stringify({
-          title: `${weekGoal.toUpperCase()} Indian Week (${new Date().toLocaleDateString()})`,
+          title: `Dalgorithm ${weekGoal.toUpperCase()} (${weekSeason} · ${new Date().toLocaleDateString()})`,
           macroPriority: weekGoal,
           dietType: weekDiet,
           days: weekPlan.days,
         }),
       });
-      setPlanNotice('Weekly plan saved to your account!');
-      setTimeout(() => setPlanNotice(''), 3500);
+      setPlanNotice('Weekly plan saved! You can also download the Day-by-Day PDF schedule.');
+      setTimeout(() => setPlanNotice(''), 4000);
       fetchSavedPlans();
     } catch (err) {
       showToast(err.message);
@@ -289,8 +332,8 @@ export default function App() {
               <UtensilsCrossed size={20} />
             </div>
             <div>
-              <div className="brand-title">RasoiML</div>
-              <div className="brand-sub">Indian Lunch & Dinner Menu Predictor</div>
+              <div className="brand-title">Dalgorithm</div>
+              <div className="brand-sub">Seasonal Menu & Macro ML Predictor</div>
             </div>
           </div>
 
@@ -299,34 +342,41 @@ export default function App() {
               className={`nav-tab ${activeTab === 'explore' ? 'active' : ''}`}
               onClick={() => setActiveTab('explore')}
             >
-              <Search size={16} /> Explore & Cravings
+              <Search size={15} /> Explore
             </button>
             <button
               className={`nav-tab ${activeTab === 'predict' ? 'active' : ''}`}
               onClick={() => setActiveTab('predict')}
             >
-              <Brain size={16} /> ML Macro Predictor
+              <Brain size={15} /> ML Predictor
             </button>
             <button
               className={`nav-tab ${activeTab === 'weekly' ? 'active' : ''}`}
               onClick={() => setActiveTab('weekly')}
             >
-              <CalendarDays size={16} /> 7-Day Weekly Menu
+              <CalendarDays size={15} /> Weekly Plan
             </button>
             <button
               className={`nav-tab ${activeTab === 'manage' ? 'active' : ''}`}
               onClick={() => setActiveTab('manage')}
             >
-              <Edit3 size={16} /> Manage Menu
+              <Edit3 size={15} /> Manage Menu
             </button>
           </nav>
 
           <div className="nav-actions">
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+              title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
+            >
+              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
+            </button>
             <button className="btn btn-primary btn-sm" onClick={handleOpenAddDish}>
               <PlusCircle size={15} /> Add Dish
             </button>
             {user ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                 <span className="badge badge-veg" style={{ padding: '0.35rem 0.65rem' }}>
                   <UserIcon size={13} /> {user.name}
                 </span>
@@ -346,20 +396,26 @@ export default function App() {
       <main className="main-content">
         {toast && <div className="alert alert-success">{toast}</div>}
 
-        {/* ==================== TAB 1: EXPLORE & CRAVINGS ==================== */}
+        {/* ==================== TAB 1: EXPLORE & 3D TIFFIN ==================== */}
         {activeTab === 'explore' && (
           <>
+            <Tiffin3DScroll
+              currentSeason={season === 'All' ? detectCurrentSeason() : season}
+              onQuickCategory={(cat) => setCategory(cat)}
+            />
+
             <section className="hero-card">
               <div className="hero-top">
                 <div>
-                  <h1>What kind of Indian food do you want to eat today?</h1>
+                  <h1>What kind of food do you want to eat today?</h1>
                   <p>
-                    Stop overthinking lunch and dinner. Pick a craving, category (Eggs, Vegetables, Soup, Dal, Paneer, Chicken),
-                    or meal time below to browse your regular Indian menu with full nutrition & recipes.
+                    Showing <strong>{season === 'All' ? 'All-Season' : `${season} Local Market`}</strong> dishes across
+                    Indian, Italian & Worldwide cuisines. Off-season veggies (like Sweet Corn in Winter) are automatically
+                    filtered out!
                   </p>
                 </div>
                 <button className="btn btn-primary" onClick={() => setActiveTab('predict')}>
-                  <Sparkles size={16} /> Ask ML Predictor
+                  <Sparkles size={16} /> Ask Dalgorithm ML
                 </button>
               </div>
 
@@ -394,11 +450,21 @@ export default function App() {
               <div className="search-input-wrap">
                 <Search size={16} />
                 <input
-                  placeholder="Search dish name, ingredient, or mood (e.g. anda, palak, soup)..."
+                  placeholder="Search dish name, ingredient, or mood..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
+              <select className="select-input" value={cuisine} onChange={(e) => setCuisine(e.target.value)}>
+                {CUISINES.map((c) => (
+                  <option key={c} value={c}>{c === 'All' ? 'All Cuisines' : c}</option>
+                ))}
+              </select>
+              <select className="select-input" value={season} onChange={(e) => setSeason(e.target.value)}>
+                {SEASONS.map((s) => (
+                  <option key={s} value={s}>{s === 'All' ? 'All Seasons' : `${s} Market`}</option>
+                ))}
+              </select>
               <select className="select-input" value={mealType} onChange={(e) => setMealType(e.target.value)}>
                 <option value="All">Lunch & Dinner</option>
                 <option value="Lunch">Lunch</option>
@@ -408,15 +474,15 @@ export default function App() {
                 <option value="All">All Diets</option>
                 <option value="Veg">Veg Only</option>
                 <option value="Eggetarian">Veg + Eggs</option>
-                <option value="Non-Veg">Include Non-Veg</option>
+                <option value="Non-Veg">Non-Veg Only</option>
               </select>
             </div>
 
             {loadingMenu ? (
-              <p style={{ color: 'var(--muted)' }}>Loading Indian menu...</p>
+              <p style={{ color: 'var(--muted)' }}>Loading Dalgorithm seasonal menu...</p>
             ) : menuItems.length === 0 ? (
               <div className="panel-card" style={{ textAlign: 'center', padding: '2rem' }}>
-                <p>No dishes match those filters. Try clearing your craving or search filter.</p>
+                <p>No dishes match those filters for {season}. Try switching Season or clearing filters.</p>
               </div>
             ) : (
               <div className="menu-grid">
@@ -428,28 +494,23 @@ export default function App() {
 
                     <div className="badge-row">
                       <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
+                      <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
                       <span className="badge badge-cat">{dish.category}</span>
-                      <span className="badge badge-cat">{dish.mealType}</span>
+                      <span className="badge badge-season">
+                        <Leaf size={11} /> {(dish.seasons || ['All-Season'])[0]}
+                      </span>
                       <span className="badge badge-ml">{dish.predictedClass}</span>
                     </div>
 
+                    {dish.localMarketNote && (
+                      <p style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{dish.localMarketNote}</p>
+                    )}
+
                     <div className="macro-grid">
-                      <div className="macro-cell">
-                        <strong>{dish.calories}</strong>
-                        <span>kcal</span>
-                      </div>
-                      <div className="macro-cell">
-                        <strong>{dish.protein}g</strong>
-                        <span>Protein</span>
-                      </div>
-                      <div className="macro-cell">
-                        <strong>{dish.carbs}g</strong>
-                        <span>Carbs</span>
-                      </div>
-                      <div className="macro-cell">
-                        <strong>{dish.fat}g</strong>
-                        <span>Fat</span>
-                      </div>
+                      <div className="macro-cell"><strong>{dish.calories}</strong><span>kcal</span></div>
+                      <div className="macro-cell"><strong>{dish.protein}g</strong><span>Protein</span></div>
+                      <div className="macro-cell"><strong>{dish.carbs}g</strong><span>Carbs</span></div>
+                      <div className="macro-cell"><strong>{dish.fat}g</strong><span>Fat</span></div>
                     </div>
 
                     <div className="dish-footer">
@@ -485,13 +546,34 @@ export default function App() {
         {/* ==================== TAB 2: ML MACRO PREDICTOR ==================== */}
         {activeTab === 'predict' && (
           <div className="ml-layout">
-            {/* Left Input Session */}
             <aside className="panel-card">
-              <h2 style={{ fontSize: '1.35rem', marginBottom: '0.35rem' }}>ML Macro Input Session</h2>
+              <h2 style={{ fontSize: '1.35rem', marginBottom: '0.35rem' }}>Dalgorithm ML Session</h2>
               <p style={{ fontSize: '0.84rem', color: 'var(--muted)', marginBottom: '1rem' }}>
-                Tell the trained ML model whether you want <strong>more protein</strong>, <strong>more fat</strong>,
-                low carbs, or custom macro targets.
+                Predict according to <strong>Veg / Non-Veg</strong>, <strong>Season</strong>, <strong>Cuisine</strong>,
+                and whether you want <strong>more protein</strong> or <strong>more fat</strong>.
               </p>
+
+              {/* Quick Veg / Non-Veg Prediction Toggle */}
+              <div className="form-group">
+                <label>Diet Preference (Veg / Non-Veg)</label>
+                <div className="pill-row" style={{ marginTop: 0 }}>
+                  {[
+                    { label: 'All', val: 'All' },
+                    { label: 'Veg', val: 'Veg' },
+                    { label: 'Veg + Eggs', val: 'Eggetarian' },
+                    { label: 'Non-Veg', val: 'Non-Veg' },
+                  ].map((d) => (
+                    <button
+                      key={d.val}
+                      type="button"
+                      className={`pill ${mlDietType === d.val ? 'active' : ''}`}
+                      onClick={() => setMlDietType(d.val)}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div className="form-group">
                 <label>Nutritional Goal Category</label>
@@ -514,42 +596,41 @@ export default function App() {
                 <div className="form-row-2" style={{ marginBottom: '0.75rem' }}>
                   <div className="form-group">
                     <label>Target Protein (g)</label>
-                    <input
-                      type="number"
-                      className="form-control"
-                      value={targetProtein}
-                      onChange={(e) => setTargetProtein(e.target.value)}
-                    />
+                    <input type="number" className="form-control" value={targetProtein} onChange={(e) => setTargetProtein(e.target.value)} />
                   </div>
                   <div className="form-group">
                     <label>Target Carbs (g)</label>
-                    <input
-                      type="number"
-                      className="form-control"
-                      value={targetCarbs}
-                      onChange={(e) => setTargetCarbs(e.target.value)}
-                    />
+                    <input type="number" className="form-control" value={targetCarbs} onChange={(e) => setTargetCarbs(e.target.value)} />
                   </div>
                   <div className="form-group">
                     <label>Target Fat (g)</label>
-                    <input
-                      type="number"
-                      className="form-control"
-                      value={targetFat}
-                      onChange={(e) => setTargetFat(e.target.value)}
-                    />
+                    <input type="number" className="form-control" value={targetFat} onChange={(e) => setTargetFat(e.target.value)} />
                   </div>
                   <div className="form-group">
                     <label>Target Calories</label>
-                    <input
-                      type="number"
-                      className="form-control"
-                      value={targetCalories}
-                      onChange={(e) => setTargetCalories(e.target.value)}
-                    />
+                    <input type="number" className="form-control" value={targetCalories} onChange={(e) => setTargetCalories(e.target.value)} />
                   </div>
                 </div>
               )}
+
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label>Season (Local Market)</label>
+                  <select className="form-control" value={mlSeason} onChange={(e) => setMlSeason(e.target.value)}>
+                    {SEASONS.map((s) => (
+                      <option key={s} value={s}>{s === 'All' ? 'All Seasons' : s}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Cuisine</label>
+                  <select className="form-control" value={mlCuisine} onChange={(e) => setMlCuisine(e.target.value)}>
+                    {CUISINES.map((c) => (
+                      <option key={c} value={c}>{c === 'All' ? 'All Cuisines' : c}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
               <div className="form-row-2">
                 <div className="form-group">
@@ -561,23 +642,13 @@ export default function App() {
                   </select>
                 </div>
                 <div className="form-group">
-                  <label>Diet</label>
-                  <select className="form-control" value={mlDietType} onChange={(e) => setMlDietType(e.target.value)}>
-                    <option value="All">All</option>
-                    <option value="Veg">Veg</option>
-                    <option value="Eggetarian">Veg + Eggs</option>
-                    <option value="Non-Veg">Non-Veg</option>
+                  <label>Category</label>
+                  <select className="form-control" value={mlCategory} onChange={(e) => setMlCategory(e.target.value)}>
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
                   </select>
                 </div>
-              </div>
-
-              <div className="form-group">
-                <label>Category Filter</label>
-                <select className="form-control" value={mlCategory} onChange={(e) => setMlCategory(e.target.value)}>
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
               </div>
 
               <div className="form-group">
@@ -591,35 +662,34 @@ export default function App() {
               </div>
 
               <button className="btn btn-primary" style={{ width: '100%' }} onClick={runPrediction} disabled={predicting}>
-                <Brain size={16} /> {predicting ? 'Predicting...' : 'Predict Best Indian Dishes'}
+                <Brain size={16} /> {predicting ? 'Predicting...' : 'Predict Best Dishes'}
               </button>
 
               {mlStatus && (
-                <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
+                <div style={{ marginTop: '1.15rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-subtle)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                    <strong style={{ fontSize: '0.85rem' }}>Trained ML Model</strong>
+                    <strong style={{ fontSize: '0.84rem' }}>Dalgorithm ML Engine</strong>
                     <button className="btn btn-secondary btn-sm" onClick={handleRetrainModel}>
                       <RefreshCw size={13} /> Retrain
                     </button>
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                    <div>Samples: {mlStatus.sampleCount} Indian dishes</div>
+                    <div>Samples: {mlStatus.sampleCount} seasonal dishes</div>
                     <div>LOO-CV Accuracy: {mlStatus.accuracy}%</div>
-                    <div>Features: {mlStatus.features?.length || 9} macro & prep dimensions</div>
+                    <div>Active Season: {mlSeason}</div>
                   </div>
                 </div>
               )}
             </aside>
 
-            {/* Right Prediction Results */}
             <section>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <div>
-                  <h2 style={{ fontSize: '1.45rem' }}>ML Recommended Indian Menu</h2>
-                  <p style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
-                    Ranked by standardized macro-distance & category fit ({predictions.length} matches)
-                  </p>
-                </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <h2 style={{ fontSize: '1.45rem' }}>Dalgorithm ML Recommendations</h2>
+                <p style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
+                  {mlDietType !== 'All' ? `${mlDietType} · ` : ''}
+                  {mlSeason !== 'All' ? `${mlSeason} Market Available · ` : ''}
+                  Ranked by macro-distance & category fit ({predictions.length} matches)
+                </p>
               </div>
 
               <div className="menu-grid">
@@ -632,34 +702,23 @@ export default function App() {
 
                     <div className="badge-row">
                       <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
-                      <span className="badge badge-cat">{dish.category}</span>
+                      <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
+                      <span className="badge badge-season">{(dish.seasons || ['All-Season'])[0]}</span>
                       <span className="badge badge-ml">{dish.predictedClass}</span>
                     </div>
 
                     <p style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{dish.matchReason}</p>
 
                     <div className="macro-grid">
-                      <div className="macro-cell">
-                        <strong>{dish.calories}</strong>
-                        <span>kcal</span>
-                      </div>
-                      <div className="macro-cell">
-                        <strong>{dish.protein}g</strong>
-                        <span>Protein</span>
-                      </div>
-                      <div className="macro-cell">
-                        <strong>{dish.carbs}g</strong>
-                        <span>Carbs</span>
-                      </div>
-                      <div className="macro-cell">
-                        <strong>{dish.fat}g</strong>
-                        <span>Fat</span>
-                      </div>
+                      <div className="macro-cell"><strong>{dish.calories}</strong><span>kcal</span></div>
+                      <div className="macro-cell"><strong>{dish.protein}g</strong><span>Protein</span></div>
+                      <div className="macro-cell"><strong>{dish.carbs}g</strong><span>Carbs</span></div>
+                      <div className="macro-cell"><strong>{dish.fat}g</strong><span>Fat</span></div>
                     </div>
 
                     <div className="dish-footer">
                       <button className="btn btn-secondary btn-sm" onClick={() => setSelectedDish(dish)}>
-                        Indian Recipe
+                        View Recipe
                       </button>
                       <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>Fiber: {dish.fiber || 0}g</span>
                     </div>
@@ -670,21 +729,21 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== TAB 3: 7-DAY WEEKLY MENU ==================== */}
+        {/* ==================== TAB 3: 7-DAY WEEKLY MENU + PDF ==================== */}
         {activeTab === 'weekly' && (
           <>
             <section className="hero-card">
               <div className="hero-top">
                 <div>
-                  <h1>Your 7-Day Indian Lunch & Dinner Plan</h1>
+                  <h1>Your 7-Day Seasonal Lunch & Dinner Plan</h1>
                   <p>
-                    Generated by the trained ML model across Eggs, Vegetables, Soup, Dal, Paneer, Chicken & Rice/Roti
-                    to avoid repetition and match your weekly nutrition goal.
+                    Generated by Dalgorithm ML using fresh <strong>{weekSeason}</strong> market ingredients across
+                    Indian, Italian & Worldwide cuisines. Save to your account or export a Day-by-Day PDF schedule.
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <select className="select-input" value={weekGoal} onChange={(e) => setWeekGoal(e.target.value)}>
-                    <option value="balanced">Balanced Indian Week</option>
+                    <option value="balanced">Balanced Week</option>
                     <option value="high-protein">High-Protein Week</option>
                     <option value="high-fat">Healthy-Fat Week</option>
                     <option value="low-carb">Low-Carb / Light Week</option>
@@ -694,13 +753,35 @@ export default function App() {
                     <option value="All">All Diets</option>
                     <option value="Veg">Veg Only</option>
                     <option value="Eggetarian">Veg + Eggs</option>
-                    <option value="Non-Veg">Include Non-Veg</option>
+                    <option value="Non-Veg">Non-Veg Only</option>
+                  </select>
+                  <select className="select-input" value={weekCuisine} onChange={(e) => setWeekCuisine(e.target.value)}>
+                    {CUISINES.map((c) => (
+                      <option key={c} value={c}>{c === 'All' ? 'All Cuisines' : c}</option>
+                    ))}
+                  </select>
+                  <select className="select-input" value={weekSeason} onChange={(e) => setWeekSeason(e.target.value)}>
+                    {SEASONS.map((s) => (
+                      <option key={s} value={s}>{s === 'All' ? 'All Seasons' : `${s} Market`}</option>
+                    ))}
                   </select>
                   <button className="btn btn-primary" onClick={generateWeek}>
-                    <RefreshCw size={15} /> Regenerate Week
+                    <RefreshCw size={15} /> Regenerate
                   </button>
                   <button className="btn btn-secondary" onClick={handleSaveWeeklyPlan}>
                     <BookmarkCheck size={15} /> Save Plan
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() =>
+                      downloadWeeklyPlanPdf(weekPlan, {
+                        macroPriority: weekGoal,
+                        dietType: weekDiet,
+                        season: weekSeason,
+                      })
+                    }
+                  >
+                    <FileDown size={15} /> Download PDF
                   </button>
                 </div>
               </div>
@@ -711,7 +792,7 @@ export default function App() {
                   <span className="badge badge-veg">Protein: {weekPlan.weeklyAverages.protein}g / day</span>
                   <span className="badge badge-egg">Carbs: {weekPlan.weeklyAverages.carbs}g / day</span>
                   <span className="badge badge-ml">Fat: {weekPlan.weeklyAverages.fat}g / day</span>
-                  <span className="badge badge-cat">Fiber: {weekPlan.weeklyAverages.fiber}g / day</span>
+                  <span className="badge badge-season">Fiber: {weekPlan.weeklyAverages.fiber}g / day</span>
                 </div>
               )}
             </section>
@@ -762,12 +843,20 @@ export default function App() {
                       <p style={{ fontSize: '0.8rem', color: 'var(--muted)', margin: '0.35rem 0 0.75rem' }}>
                         Goal: {sp.macroPriority} · Diet: {sp.dietType}
                       </p>
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => setWeekPlan({ days: sp.days, macroPriority: sp.macroPriority })}
-                      >
-                        Load Into Planner
-                      </button>
+                      <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setWeekPlan({ days: sp.days, macroPriority: sp.macroPriority })}
+                        >
+                          Load Into Planner
+                        </button>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => downloadWeeklyPlanPdf(sp)}
+                        >
+                          <FileDown size={13} /> PDF Schedule
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -784,8 +873,8 @@ export default function App() {
                 <Lock size={38} style={{ color: 'var(--primary)', marginBottom: '0.75rem' }} />
                 <h2 style={{ fontSize: '1.45rem', marginBottom: '0.5rem' }}>Account Required to Edit Menu</h2>
                 <p style={{ color: 'var(--muted)', fontSize: '0.9rem', marginBottom: '1.25rem' }}>
-                  Anyone can browse recipes, run ML predictions, and view weekly plans — but only signed-in users with an
-                  account can add new dishes (with carbs, protein, fat) or modify the menu list.
+                  Anyone can browse recipes, run Dalgorithm ML predictions, and view weekly plans — but only signed-in
+                  users with an account can add new dishes or modify the menu list.
                 </p>
                 <button className="btn btn-primary" onClick={() => setAuthModalOpen(true)}>
                   <LogIn size={16} /> Sign In or Create Account
@@ -795,10 +884,10 @@ export default function App() {
               <>
                 <div className="hero-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                   <div>
-                    <h1>Manage Regular Indian Menu</h1>
+                    <h1>Manage Dalgorithm Menu</h1>
                     <p>
-                      Add new dishes with Carbs, Protein, Fat, Calories, Fiber & Indian recipes — every save automatically
-                      retrains the ML prediction model.
+                      Add new Indian, Italian, or Worldwide dishes with Carbs, Protein, Fat, Calories, Season & Local Market
+                      notes — every save automatically retrains the ML model.
                     </p>
                   </div>
                   <button className="btn btn-primary" onClick={handleOpenAddDish}>
@@ -815,8 +904,8 @@ export default function App() {
                       </div>
                       <div className="badge-row">
                         <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
-                        <span className="badge badge-cat">{dish.category}</span>
-                        <span className="badge badge-cat">{dish.mealType}</span>
+                        <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
+                        <span className="badge badge-season">{(dish.seasons || ['All-Season'])[0]}</span>
                       </div>
                       <div className="macro-grid">
                         <div className="macro-cell"><strong>{dish.calories}</strong><span>kcal</span></div>
@@ -858,8 +947,8 @@ export default function App() {
         onSaved={(res) => {
           showToast(
             editingDish
-              ? `Updated "${res.item.name}" & retrained ML (${res.modelStats?.accuracy}% accuracy).`
-              : `Added "${res.item.name}" & retrained ML (${res.modelStats?.accuracy}% accuracy).`
+              ? `Updated "${res.item.name}" & retrained Dalgorithm ML (${res.modelStats?.accuracy}% accuracy).`
+              : `Added "${res.item.name}" & retrained Dalgorithm ML (${res.modelStats?.accuracy}% accuracy).`
           );
           fetchMenu();
           fetchMlStatus();

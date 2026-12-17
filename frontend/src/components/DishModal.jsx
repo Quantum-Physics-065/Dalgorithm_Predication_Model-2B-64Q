@@ -11,8 +11,10 @@ export default function DishModal({ dish, onClose, canEdit, onEdit }) {
           <div>
             <h2 style={{ fontSize: '1.4rem' }}>{dish.name}</h2>
             <div className="badge-row" style={{ marginTop: '0.35rem' }}>
+              <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
               <span className="badge badge-cat">{dish.category}</span>
               <span className="badge badge-cat">{dish.mealType}</span>
+              <span className="badge badge-season">{(dish.seasons || ['All-Season']).join(', ')}</span>
               <span className="badge badge-ml">ML: {dish.predictedClass}</span>
             </div>
           </div>
@@ -72,9 +74,15 @@ export default function DishModal({ dish, onClose, canEdit, onEdit }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
+        {dish.localMarketNote && (
+          <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
+            <strong>Local Market Availability:</strong> {dish.localMarketNote}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)' }}>
           <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-            Added by: {dish.authorName || 'RasoiML Kitchen'}
+            Added by: {dish.authorName || 'Dalgorithm Kitchen'}
           </span>
           {canEdit && (
             <button
