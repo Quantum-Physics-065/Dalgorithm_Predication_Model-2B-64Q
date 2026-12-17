@@ -1,0 +1,12 @@
+{
+  "name": "menu-predictor-ml",
+  "version": "1.0.0",
+  "description": "RasoiML - MERN + ML Indian Lunch & Dinner Menu Predictor",
+  "scripts": {
+    "train": "npm --prefix backend run train",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix backend start",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev"
+  }
+}
