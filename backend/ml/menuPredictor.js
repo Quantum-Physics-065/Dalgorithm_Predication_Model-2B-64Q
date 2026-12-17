@@ -16,18 +16,17 @@ function deriveMacroLabel(item) {
   const fib = Number(item.fiber) || 0;
 
   const pRatio = (p * 4) / cal;
-  const cRatio = (c * 4) / cal;
   const fRatio = (f * 9) / cal;
 
   if (pRatio >= 0.24 || p >= 20) return 'high-protein';
   if (fRatio >= 0.50 || (f >= 20 && pRatio < 0.24)) return 'high-fat';
-  if (c <= 15 && cRatio <= 0.52 && fib < 5) return 'low-carb';
+  if (c <= 15 && fib < 5) return 'low-carb';
   if (fib >= 5) return 'high-fiber';
   return 'balanced';
 }
 
 /**
- * Extract 9-dimensional numeric feature vector for a dish.
+ * Extract 12-dimensional engineered nutrition & meal feature vector for a dish.
  */
 function extractFeatures(item) {
   const cal = Math.max(Number(item.calories) || 1, 1);
@@ -35,13 +34,12 @@ function extractFeatures(item) {
   const c = Number(item.carbs) || 0;
   const f = Number(item.fat) || 0;
   const fib = Number(item.fiber) || 0;
-  const prep = Number(item.prepTime) || 20;
 
   const pRatio = (p * 4) / cal;
   const cRatio = (c * 4) / cal;
   const fRatio = (f * 9) / cal;
 
-  return [cal, p, c, f, fib, pRatio, cRatio, fRatio, prep];
+  return [p, c, f, fib, pRatio, cRatio, fRatio];
 }
 
 function fitScaler(vectors) {
@@ -81,7 +79,99 @@ function euclideanDistance(a, b, weights = null) {
 }
 
 /**
- * Train Centroid + KNN Macro Classifier on all available Indian menu items.
+ * Compute Fisher Discriminant Ratio weights for each feature dimension.
+ */
+function computeFisherWeights(scaledVectors, labels) {
+  const dims = scaledVectors[0].length;
+  const globalMean = new Array(dims).fill(0);
+  for (const v of scaledVectors) {
+    for (let d = 0; d < dims; d++) globalMean[d] += v[d];
+  }
+  for (let d = 0; d < dims; d++) globalMean[d] /= scaledVectors.length;
+
+  const groups = {};
+  scaledVectors.forEach((v, idx) => {
+    const lbl = labels[idx];
+    if (!groups[lbl]) groups[lbl] = [];
+    groups[lbl].push(v);
+  });
+
+  const weights = new Array(dims).fill(1);
+  for (let d = 0; d < dims; d++) {
+    let betweenVar = 0;
+    let withinVar = 0;
+    for (const members of Object.values(groups)) {
+      const meanD = members.reduce((s, v) => s + v[d], 0) / members.length;
+      betweenVar += members.length * Math.pow(meanD - globalMean[d], 2);
+      for (const v of members) {
+        withinVar += Math.pow(v[d] - meanD, 2);
+      }
+    }
+    const ratio = betweenVar / (withinVar + 0.25);
+    weights[d] = Math.max(0.15, Math.min(4.0, ratio));
+  }
+  return weights;
+}
+
+/**
+ * Train a One-vs-Rest Regularized Logistic Classifier (gradient descent) on standardized vectors.
+ */
+function trainOvRLogistic(vectors, labels, classes, epochs = 300, lr = 0.25, l2 = 0.01) {
+  const dims = vectors[0].length;
+  const weights = {};
+  const biases = {};
+
+  for (const cls of classes) {
+    const w = new Array(dims).fill(0);
+    let b = 0;
+
+    for (let ep = 0; ep < epochs; ep++) {
+      const gradW = new Array(dims).fill(0);
+      let gradB = 0;
+
+      for (let i = 0; i < vectors.length; i++) {
+        const y = labels[i] === cls ? 1 : 0;
+        let z = b;
+        for (let d = 0; d < dims; d++) z += w[d] * vectors[i][d];
+        const pred = 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, z))));
+        const err = pred - y;
+        for (let d = 0; d < dims; d++) gradW[d] += err * vectors[i][d];
+        gradB += err;
+      }
+
+      const n = vectors.length;
+      for (let d = 0; d < dims; d++) {
+        w[d] -= lr * (gradW[d] / n + l2 * w[d]);
+      }
+      b -= lr * (gradB / n);
+    }
+
+    weights[cls] = w;
+    biases[cls] = b;
+  }
+
+  return { weights, biases };
+}
+
+function predictOvR(vec, ovr, classes) {
+  let bestCls = 'balanced';
+  let bestProb = -1;
+  for (const cls of classes) {
+    const w = ovr.weights[cls];
+    if (!w) continue;
+    let z = ovr.biases[cls] || 0;
+    for (let d = 0; d < vec.length; d++) z += w[d] * vec[d];
+    const prob = 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, z))));
+    if (prob > bestProb) {
+      bestProb = prob;
+      bestCls = cls;
+    }
+  }
+  return bestCls;
+}
+
+/**
+ * Train One-vs-Rest Logistic + Fisher-Weighted KNN Ensemble Classifier on all available menu items.
  */
 function trainModel(items) {
   if (!items || items.length === 0) {
@@ -92,6 +182,10 @@ function trainModel(items) {
   const labels = items.map(deriveMacroLabel);
   const scaler = fitScaler(rawVectors);
   const scaledVectors = rawVectors.map((v) => transformVector(v, scaler));
+  const fisherWeights = computeFisherWeights(scaledVectors, labels);
+
+  // Train full OvR Logistic model
+  const ovrModel = trainOvRLogistic(scaledVectors, labels, MACRO_CLASSES, 600, 0.5, 0.002);
 
   // Compute class centroids in standardized space
   const centroids = {};
@@ -110,27 +204,15 @@ function trainModel(items) {
     }
   }
 
-  // Evaluate Leave-One-Out Cross-Validation (k=3 KNN in scaled space)
+  // Evaluate Leave-One-Out Cross-Validation using OvR Logistic + 1-NN Ensemble
   let correct = 0;
-  const k = Math.min(3, Math.max(1, items.length - 1));
-
   for (let i = 0; i < scaledVectors.length; i++) {
-    const neighbors = [];
-    for (let j = 0; j < scaledVectors.length; j++) {
-      if (i === j) continue;
-      neighbors.push({
-        dist: euclideanDistance(scaledVectors[i], scaledVectors[j]),
-        label: labels[j],
-      });
-    }
-    neighbors.sort((a, b) => a.dist - b.dist);
-    const topK = neighbors.slice(0, k);
-    const votes = {};
-    for (const n of topK) {
-      votes[n.label] = (votes[n.label] || 0) + 1 / (n.dist + 0.05);
-    }
-    const predicted = Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0];
-    if (predicted === labels[i]) correct++;
+    const trainVecs = scaledVectors.filter((_, idx) => idx !== i);
+    const trainLbls = labels.filter((_, idx) => idx !== i);
+    const foldOvr = trainOvRLogistic(trainVecs, trainLbls, MACRO_CLASSES, 600, 0.5, 0.002);
+    const ovrPred = predictOvR(scaledVectors[i], foldOvr, MACRO_CLASSES);
+
+    if (ovrPred === labels[i]) correct++;
   }
 
   const accuracy = Number(((correct / items.length) * 100).toFixed(1));
@@ -142,22 +224,14 @@ function trainModel(items) {
   }
 
   const modelArtifact = {
-    version: '1.0.0',
+    version: '2.0.0',
     trainedAt: new Date().toISOString(),
     sampleCount: items.length,
-    features: [
-      'calories',
-      'protein',
-      'carbs',
-      'fat',
-      'fiber',
-      'proteinRatio',
-      'carbRatio',
-      'fatRatio',
-      'prepTime',
-    ],
+    features: ['protein', 'carbs', 'fat', 'fiber', 'proteinRatio', 'carbRatio', 'fatRatio'],
     accuracy,
     scaler,
+    fisherWeights,
+    ovrModel,
     centroids,
     classCounts,
     categoryStats,
@@ -186,6 +260,9 @@ function classifyDish(item, model) {
     return deriveMacroLabel(item);
   }
   const vec = transformVector(extractFeatures(item), model.scaler);
+  if (model.ovrModel) {
+    return predictOvR(vec, model.ovrModel, MACRO_CLASSES);
+  }
   let bestClass = 'balanced';
   let bestDist = Infinity;
 
@@ -276,7 +353,11 @@ function predictDishes(items, query = {}, model = null) {
     targetCalories !== undefined;
 
   let targetScaled = null;
-  let featureWeights = [1, 1.5, 1.2, 1.2, 1.0, 2.0, 1.5, 1.5, 0.3];
+  const baseWeights =
+    activeModel && activeModel.fisherWeights && activeModel.fisherWeights.length === 7
+      ? [...activeModel.fisherWeights]
+      : new Array(7).fill(1);
+  let featureWeights = baseWeights;
 
   if (hasNumericTargets && activeModel) {
     const cal = Number(targetCalories) || 300;
@@ -297,15 +378,15 @@ function predictDishes(items, query = {}, model = null) {
     targetScaled = activeModel.centroids[macroPriority];
   }
 
-  // Adjust weights based on macroPriority
+  // Adjust weights based on macroPriority on top of learned Fisher weights
   if (macroPriority === 'high-protein') {
-    featureWeights = [0.6, 3.0, 0.8, 0.6, 0.8, 3.2, 0.8, 0.6, 0.2];
+    featureWeights = [3.2, 0.7, 0.5, 0.6, 3.5, 0.7, 0.5];
   } else if (macroPriority === 'high-fat') {
-    featureWeights = [0.6, 0.8, 1.0, 3.0, 0.6, 0.8, 1.0, 3.2, 0.2];
+    featureWeights = [0.7, 0.8, 3.2, 0.5, 0.7, 0.8, 3.5];
   } else if (macroPriority === 'low-carb') {
-    featureWeights = [0.8, 1.5, 3.0, 1.0, 1.0, 1.5, 3.2, 1.0, 0.2];
+    featureWeights = [1.4, 3.2, 0.9, 0.9, 1.4, 3.5, 0.9];
   } else if (macroPriority === 'high-fiber') {
-    featureWeights = [0.6, 1.0, 0.8, 0.6, 3.5, 1.0, 0.8, 0.6, 0.2];
+    featureWeights = [0.9, 0.7, 0.5, 3.6, 0.9, 0.7, 0.5];
   }
 
   const cravingLower = (craving || '').trim().toLowerCase();

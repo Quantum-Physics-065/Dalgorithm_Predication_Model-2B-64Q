@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Clock, Flame, Edit3 } from 'lucide-react';
+import { getDishImageUrl, getCategoryFallback } from '../utils/foodImages';
 
 export default function DishModal({ dish, onClose, canEdit, onEdit }) {
   if (!dish) return null;
@@ -7,6 +8,14 @@ export default function DishModal({ dish, onClose, canEdit, onEdit }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+        <img
+          src={getDishImageUrl(dish)}
+          alt={dish.name}
+          className="modal-hero-img"
+          onError={(e) => {
+            e.currentTarget.src = getCategoryFallback(dish.category);
+          }}
+        />
         <div className="modal-header">
           <div>
             <h2 style={{ fontSize: '1.4rem' }}>{dish.name}</h2>

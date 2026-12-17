@@ -34,6 +34,10 @@ const menuItemSchema = new mongoose.Schema(
       type: String,
       default: 'Available year-round in local markets',
     },
+    imageUrl: {
+      type: String,
+      default: '',
+    },
     mealType: {
       type: String,
       enum: ['Lunch', 'Dinner', 'Both'],

@@ -1,4 +1,6 @@
-const indianRecipes = [
+const { getRecipeImage } = require('./recipeImages');
+
+const rawRecipes = [
   // ==================== EGGS (INDIAN) ====================
   {
     name: "Anda Bhurji (Indian Spiced Scrambled Eggs)",
@@ -1140,5 +1142,10 @@ const indianRecipes = [
     ]
   }
 ];
+
+const indianRecipes = rawRecipes.map((item) => ({
+  ...item,
+  imageUrl: item.imageUrl || getRecipeImage(item.name, item.category),
+}));
 
 module.exports = indianRecipes;

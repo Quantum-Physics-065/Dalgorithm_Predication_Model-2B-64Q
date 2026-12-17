@@ -25,7 +25,10 @@ import AuthModal from './components/AuthModal';
 import DishModal from './components/DishModal';
 import MenuFormModal from './components/MenuFormModal';
 import Tiffin3DScroll from './components/Tiffin3DScroll';
+import HeroFoodShowcase from './components/HeroFoodShowcase';
+import CursorLightTrail from './components/CursorLightTrail';
 import { downloadWeeklyPlanPdf } from './utils/pdfExport';
+import { getDishImageUrl, getCategoryFallback } from './utils/foodImages';
 
 const CATEGORIES = [
   'All',
@@ -252,6 +255,28 @@ export default function App() {
     fetchSavedPlans();
   }, [fetchSavedPlans]);
 
+  // Smooth upward scroll reveal observer for cards
+  useEffect(() => {
+    const els = document.querySelectorAll('.scroll-reveal');
+    if (!('IntersectionObserver' in window)) {
+      els.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [menuItems, predictions, weekPlan, activeTab]);
+
   const handleOpenAddDish = () => {
     if (!user) {
       setAuthModalOpen(true);
@@ -324,6 +349,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <CursorLightTrail />
       {/* Top Navbar */}
       <header className="navbar">
         <div className="navbar-inner">
@@ -399,12 +425,21 @@ export default function App() {
         {/* ==================== TAB 1: EXPLORE & 3D TIFFIN ==================== */}
         {activeTab === 'explore' && (
           <>
+            <HeroFoodShowcase
+              currentSeason={season === 'All' ? detectCurrentSeason() : season}
+              totalDishes={mlStatus?.sampleCount || menuItems.length || 40}
+              onPredictClick={() => setActiveTab('predict')}
+              onExploreClick={() => {
+                document.getElementById('explore-menu-anchor')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            />
+
             <Tiffin3DScroll
               currentSeason={season === 'All' ? detectCurrentSeason() : season}
               onQuickCategory={(cat) => setCategory(cat)}
             />
 
-            <section className="hero-card">
+            <section id="explore-menu-anchor" className="hero-card scroll-reveal">
               <div className="hero-top">
                 <div>
                   <h1>What kind of food do you want to eat today?</h1>
@@ -486,19 +521,37 @@ export default function App() {
               </div>
             ) : (
               <div className="menu-grid">
-                {menuItems.map((dish) => (
-                  <article key={dish._id} className="dish-card">
+                {menuItems.map((dish, idx) => (
+                  <article
+                    key={dish._id}
+                    className="dish-card scroll-reveal"
+                    style={{ transitionDelay: `${Math.min(idx * 45, 280)}ms` }}
+                  >
+                    <div className="dish-thumb-wrap" onClick={() => setSelectedDish(dish)} style={{ cursor: 'pointer' }}>
+                      <img
+                        src={getDishImageUrl(dish)}
+                        alt={dish.name}
+                        className="dish-thumb"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.src = getCategoryFallback(dish.category);
+                        }}
+                      />
+                      <div className="dish-thumb-overlay">
+                        <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
+                        <span className="badge badge-season">
+                          <Leaf size={11} /> {(dish.seasons || ['All-Season'])[0]}
+                        </span>
+                      </div>
+                    </div>
+
                     <div className="dish-header">
                       <h3 className="dish-title">{dish.name}</h3>
                     </div>
 
                     <div className="badge-row">
-                      <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
                       <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
                       <span className="badge badge-cat">{dish.category}</span>
-                      <span className="badge badge-season">
-                        <Leaf size={11} /> {(dish.seasons || ['All-Season'])[0]}
-                      </span>
                       <span className="badge badge-ml">{dish.predictedClass}</span>
                     </div>
 
@@ -693,15 +746,33 @@ export default function App() {
               </div>
 
               <div className="menu-grid">
-                {predictions.map((dish) => (
-                  <article key={dish._id} className="dish-card">
+                {predictions.map((dish, idx) => (
+                  <article
+                    key={dish._id}
+                    className="dish-card scroll-reveal"
+                    style={{ transitionDelay: `${Math.min(idx * 45, 280)}ms` }}
+                  >
+                    <div className="dish-thumb-wrap" onClick={() => setSelectedDish(dish)} style={{ cursor: 'pointer' }}>
+                      <img
+                        src={getDishImageUrl(dish)}
+                        alt={dish.name}
+                        className="dish-thumb"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.src = getCategoryFallback(dish.category);
+                        }}
+                      />
+                      <div className="dish-thumb-overlay">
+                        <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
+                        <span className="badge badge-score">{dish.mlScore}% match</span>
+                      </div>
+                    </div>
+
                     <div className="dish-header">
                       <h3 className="dish-title">{dish.name}</h3>
-                      <span className="badge badge-score">{dish.mlScore}% match</span>
                     </div>
 
                     <div className="badge-row">
-                      <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
                       <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
                       <span className="badge badge-season">{(dish.seasons || ['All-Season'])[0]}</span>
                       <span className="badge badge-ml">{dish.predictedClass}</span>
@@ -896,14 +967,32 @@ export default function App() {
                 </div>
 
                 <div className="menu-grid">
-                  {menuItems.map((dish) => (
-                    <article key={dish._id} className="dish-card">
+                  {menuItems.map((dish, idx) => (
+                    <article
+                      key={dish._id}
+                      className="dish-card scroll-reveal"
+                      style={{ transitionDelay: `${Math.min(idx * 45, 280)}ms` }}
+                    >
+                      <div className="dish-thumb-wrap" onClick={() => setSelectedDish(dish)} style={{ cursor: 'pointer' }}>
+                        <img
+                          src={getDishImageUrl(dish)}
+                          alt={dish.name}
+                          className="dish-thumb"
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.src = getCategoryFallback(dish.category);
+                          }}
+                        />
+                        <div className="dish-thumb-overlay">
+                          <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
+                          <span className="badge badge-ml">{dish.predictedClass}</span>
+                        </div>
+                      </div>
+
                       <div className="dish-header">
                         <h3 className="dish-title">{dish.name}</h3>
-                        <span className="badge badge-ml">{dish.predictedClass}</span>
                       </div>
                       <div className="badge-row">
-                        <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
                         <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
                         <span className="badge badge-season">{(dish.seasons || ['All-Season'])[0]}</span>
                       </div>

@@ -24,6 +24,7 @@ const emptyForm = {
   cuisine: 'Indian',
   seasons: ['All-Season'],
   localMarketNote: 'Available in local markets',
+  imageUrl: '',
   mealType: 'Both',
   dietType: 'Veg',
   calories: 250,
@@ -52,6 +53,7 @@ export default function MenuFormModal({ isOpen, onClose, editingDish, onSaved })
         cuisine: editingDish.cuisine || 'Indian',
         seasons: editingDish.seasons && editingDish.seasons.length > 0 ? editingDish.seasons : ['All-Season'],
         localMarketNote: editingDish.localMarketNote || 'Available in local markets',
+        imageUrl: editingDish.imageUrl || '',
         mealType: editingDish.mealType || 'Both',
         dietType: editingDish.dietType || 'Veg',
         calories: editingDish.calories ?? 250,
@@ -215,6 +217,16 @@ export default function MenuFormModal({ isOpen, onClose, editingDish, onSaved })
               placeholder="e.g. Fresh winter spinach & green peas in local market"
               value={form.localMarketNote}
               onChange={(e) => setForm({ ...form, localMarketNote: e.target.value })}
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Dish Image URL (optional)</label>
+            <input
+              className="form-control"
+              placeholder="https://... (auto-selected from category if left blank)"
+              value={form.imageUrl}
+              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
             />
           </div>
 
