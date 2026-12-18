@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const MODEL_PATH = path.join(__dirname, 'trained_model.json');
+const TMP_MODEL_PATH = '/tmp/dalgorithm_trained_model.json';
 
 const MACRO_CLASSES = ['high-protein', 'high-fat', 'low-carb', 'high-fiber', 'balanced'];
 
@@ -237,16 +238,27 @@ function trainModel(items) {
     categoryStats,
   };
 
-  fs.writeFileSync(MODEL_PATH, JSON.stringify(modelArtifact, null, 2));
+  try {
+    fs.writeFileSync(MODEL_PATH, JSON.stringify(modelArtifact, null, 2));
+  } catch {
+    // Fallback for read-only serverless filesystems (e.g. Vercel /tmp)
+    try {
+      fs.writeFileSync(TMP_MODEL_PATH, JSON.stringify(modelArtifact, null, 2));
+    } catch {
+      // ignore if filesystem is completely read-only
+    }
+  }
   return modelArtifact;
 }
 
 function loadModel(fallbackItems = null) {
-  if (fs.existsSync(MODEL_PATH)) {
-    try {
-      return JSON.parse(fs.readFileSync(MODEL_PATH, 'utf-8'));
-    } catch {
-      // Fall through to retrain if file is corrupted
+  for (const p of [TMP_MODEL_PATH, MODEL_PATH]) {
+    if (fs.existsSync(p)) {
+      try {
+        return JSON.parse(fs.readFileSync(p, 'utf-8'));
+      } catch {
+        // continue
+      }
     }
   }
   if (fallbackItems && fallbackItems.length > 0) {
@@ -389,10 +401,16 @@ function predictDishes(items, query = {}, model = null) {
     featureWeights = [3.2, 0.7, 0.5, 0.6, 3.5, 0.7, 0.5];
   } else if (macroPriority === 'high-fat') {
     featureWeights = [0.7, 0.8, 3.2, 0.5, 0.7, 0.8, 3.5];
+  } else if (macroPriority === 'low-fat') {
+    featureWeights = [1.0, 0.8, 3.8, 1.2, 1.0, 0.8, 3.8];
   } else if (macroPriority === 'low-carb') {
     featureWeights = [1.4, 3.2, 0.9, 0.9, 1.4, 3.5, 0.9];
   } else if (macroPriority === 'high-fiber') {
     featureWeights = [0.9, 0.7, 0.5, 3.6, 0.9, 0.7, 0.5];
+  } else if (macroPriority === 'weight-loss') {
+    featureWeights = [2.2, 1.5, 2.5, 2.5, 2.4, 1.5, 2.5];
+  } else if (macroPriority === 'muscle-gain') {
+    featureWeights = [3.5, 1.8, 0.7, 0.8, 3.2, 1.5, 0.7];
   }
 
   const cravingLower = (craving || '').trim().toLowerCase();
@@ -421,10 +439,20 @@ function predictDishes(items, query = {}, model = null) {
       mlScore += Math.min(8, (Number(item.protein) || 0) / 5);
     } else if (macroPriority === 'high-fat') {
       mlScore += Math.min(8, (Number(item.fat) || 0) / 4);
+    } else if (macroPriority === 'low-fat') {
+      const f = Number(item.fat) || 0;
+      mlScore += f <= 5 ? 12 : f <= 8 ? 6 : -Math.min(18, (f - 8) * 1.2);
     } else if (macroPriority === 'low-carb') {
       mlScore += Math.max(0, 6 - (Number(item.carbs) || 0) / 4);
     } else if (macroPriority === 'high-fiber') {
       mlScore += Math.min(8, (Number(item.fiber) || 0) / 1.5);
+    } else if (macroPriority === 'weight-loss') {
+      const cal = Number(item.calories) || 300;
+      mlScore += cal <= 250 ? 10 : cal <= 320 ? 4 : -Math.min(14, (cal - 320) / 15);
+      mlScore += Math.min(6, ((Number(item.protein) || 0) + (Number(item.fiber) || 0)) / 5);
+    } else if (macroPriority === 'muscle-gain') {
+      mlScore += Math.min(10, (Number(item.protein) || 0) / 3.5);
+      if ((Number(item.calories) || 0) >= 320) mlScore += 4;
     }
 
     // Bonus for craving / mood keyword match

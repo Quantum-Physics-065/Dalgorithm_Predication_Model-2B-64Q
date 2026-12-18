@@ -57,27 +57,44 @@ async function seedAndTrain() {
   console.log(`ML Model ready: ${artifact.sampleCount} dishes, LOO-CV accuracy ${artifact.accuracy}%`);
 }
 
-async function startServer() {
-  let mongoUri = process.env.MONGO_URI && process.env.MONGO_URI.trim();
+let connectionPromise = null;
 
-  if (!mongoUri) {
-    console.log('No MONGO_URI configured — starting embedded MongoDB (mongodb-memory-server)...');
-    const { MongoMemoryServer } = require('mongodb-memory-server');
-    const mongod = await MongoMemoryServer.create();
-    mongoUri = mongod.getUri();
+async function ensureConnected() {
+  if (mongoose.connection.readyState === 1) return;
+  if (!connectionPromise) {
+    connectionPromise = (async () => {
+      let mongoUri = process.env.MONGO_URI && process.env.MONGO_URI.trim();
+      if (!mongoUri) {
+        if (process.env.VERCEL) {
+          throw new Error('MONGO_URI environment variable is required on Vercel.');
+        }
+        console.log('No MONGO_URI configured — starting embedded MongoDB (mongodb-memory-server)...');
+        const { MongoMemoryServer } = require('mongodb-memory-server');
+        const mongod = await MongoMemoryServer.create();
+        mongoUri = mongod.getUri();
+      }
+      await mongoose.connect(mongoUri);
+      console.log('Connected to MongoDB successfully.');
+      await seedAndTrain();
+    })().catch((err) => {
+      connectionPromise = null;
+      throw err;
+    });
   }
-
-  await mongoose.connect(mongoUri);
-  console.log('Connected to MongoDB successfully.');
-
-  await seedAndTrain();
-
-  app.listen(PORT, () => {
-    console.log(`Dalgorithm Server listening on http://localhost:${PORT}`);
-  });
+  return connectionPromise;
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  ensureConnected()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Dalgorithm Server listening on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
+}
+
+module.exports = { app, ensureConnected };

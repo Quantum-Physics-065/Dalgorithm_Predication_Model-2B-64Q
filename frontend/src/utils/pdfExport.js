@@ -119,3 +119,61 @@ export function downloadWeeklyPlanPdf(plan, options = {}) {
   const filename = `Dalgorithm-${(plan.macroPriority || 'weekly').toLowerCase()}-schedule.pdf`;
   doc.save(filename);
 }
+
+/**
+ * Generate and download a Monthly (4-Week) Grocery List PDF.
+ */
+export function downloadMonthlyGroceryPdf(groupedGroceries, meta = {}) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  let y = 16;
+
+  doc.setFillColor(21, 128, 61);
+  doc.rect(0, 0, pageWidth, 26, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(17);
+  doc.text('Dalgorithm — Monthly (4-Week) Grocery List', 14, 12);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text(
+    `Season: ${meta.season || 'Current'}  |  Goal: ${meta.macroPriority || 'Balanced'}  |  Est. Monthly Food Cost: Rs.${meta.monthlyCost || 0}`,
+    14,
+    20
+  );
+
+  y = 34;
+
+  Object.entries(groupedGroceries).forEach(([groupName, items]) => {
+    if (!items || items.length === 0) return;
+    if (y > 260) {
+      doc.addPage();
+      y = 16;
+    }
+
+    doc.setFillColor(240, 244, 240);
+    doc.roundedRect(14, y, pageWidth - 28, 8, 1.5, 1.5, 'F');
+    doc.setTextColor(21, 128, 61);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text(`${groupName} (${items.length})`, 18, y + 5.5);
+    y += 11;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(31, 41, 55);
+
+    items.forEach((item) => {
+      if (y > 276) {
+        doc.addPage();
+        y = 16;
+      }
+      doc.text(`[  ]  ${item.name}  (x${item.weeksNeeded || 4} weeks)`, 18, y);
+      y += 6;
+    });
+    y += 4;
+  });
+
+  doc.save('Dalgorithm-Monthly-Grocery-List.pdf');
+}

@@ -22,6 +22,9 @@ import {
   AlertTriangle,
   Ban,
   CheckSquare,
+  Clock,
+  ShoppingCart,
+  Copy,
 } from 'lucide-react';
 import { apiFetch } from './api';
 import { useAuth } from './context/AuthContext';
@@ -32,7 +35,7 @@ import BuyIngredientsModal from './components/BuyIngredientsModal';
 import Tiffin3DScroll from './components/Tiffin3DScroll';
 import HeroFoodShowcase from './components/HeroFoodShowcase';
 import CursorLightTrail from './components/CursorLightTrail';
-import { downloadWeeklyPlanPdf } from './utils/pdfExport';
+import { downloadWeeklyPlanPdf, downloadMonthlyGroceryPdf } from './utils/pdfExport';
 import { getDishImageUrl, handleDishImageError } from './utils/foodImages';
 
 const CATEGORIES = [
@@ -72,12 +75,35 @@ const CRAVINGS = [
 
 const MACRO_GOALS = [
   { id: 'high-protein', title: 'More Protein', desc: 'Eggs, Chicken, Paneer, Dal' },
+  { id: 'low-fat', title: 'Less Fat / Low Fat', desc: 'Idli, Dhokla, Chilla, Clear Soup' },
   { id: 'high-fat', title: 'More Healthy Fat', desc: 'Ghee, Cream, Paneer, Olive Oil' },
   { id: 'low-carb', title: 'Low Carb / Light', desc: 'Soups, Omelettes, Sabzi' },
   { id: 'high-fiber', title: 'High Fiber', desc: 'Veggies, Sprouts, Lentils' },
+  { id: 'weight-loss', title: 'Weight Loss', desc: 'Low kcal + High Protein/Fiber' },
+  { id: 'muscle-gain', title: 'Muscle Gain', desc: 'High Protein + Energy Carbs' },
   { id: 'balanced', title: 'Balanced Meal', desc: 'Everyday Lunch & Dinner' },
   { id: 'custom', title: 'Custom Macros', desc: 'Set exact Carbs/Protein/Fat' },
 ];
+
+function getSundayResetInfo() {
+  const now = new Date();
+  const day = now.getDay(); // 0 = Sun, 1 = Mon ... 6 = Sat
+  const daysUntilSunday = day === 0 ? 0 : 7 - day;
+  const nextSunday = new Date(now);
+  nextSunday.setDate(now.getDate() + daysUntilSunday);
+  nextSunday.setHours(23, 59, 59, 999);
+
+  const diffMs = Math.max(0, nextSunday.getTime() - now.getTime());
+  const d = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const h = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+  const m = Math.floor((diffMs / (1000 * 60)) % 60);
+  const cycleKey = nextSunday.toISOString().slice(0, 10);
+
+  return {
+    label: `${d}d ${h}h ${m}m`,
+    cycleKey,
+  };
+}
 
 function dietBadgeClass(dietType) {
   if (dietType === 'Veg') return 'badge badge-veg';
@@ -162,6 +188,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [maxPrepTime, setMaxPrepTime] = useState('All');
   const [checkedGroceries, setCheckedGroceries] = useState({});
+  const [sundayTimer, setSundayTimer] = useState(() => getSundayResetInfo());
 
   const openDishWithAnim = (dish, event) => {
     if (event?.currentTarget) {
@@ -295,6 +322,25 @@ export default function App() {
   useEffect(() => {
     fetchSavedPlans();
   }, [fetchSavedPlans]);
+
+  // Sunday-to-Sunday Week Countdown Timer & Auto-Renew
+  useEffect(() => {
+    const tick = () => {
+      const info = getSundayResetInfo();
+      setSundayTimer(info);
+      const savedCycle = localStorage.getItem('dalgorithm_week_cycle');
+      if (savedCycle && savedCycle !== info.cycleKey) {
+        localStorage.setItem('dalgorithm_week_cycle', info.cycleKey);
+        generateWeek();
+        showToast('New Sunday-to-Sunday week started — weekly schedule renewed!');
+      } else if (!savedCycle) {
+        localStorage.setItem('dalgorithm_week_cycle', info.cycleKey);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => clearInterval(id);
+  }, [generateWeek]);
 
   // Smooth upward scroll reveal observer for cards
   useEffect(() => {
@@ -486,6 +532,52 @@ export default function App() {
     return Array.from(map.values()).slice(0, 24);
   }, [weekPlan, menuItems]);
 
+  // Compute Monthly (4-Week) Categorized Grocery List
+  const monthlyGroupedGroceries = React.useMemo(() => {
+    const groups = {
+      'Fresh Produce & Veggies': [],
+      'Dairy, Eggs & Proteins': [],
+      'Grains, Dal & Legumes': [],
+      'Spices, Oils & Pantry': [],
+    };
+    if (!weekPlan?.days) return groups;
+
+    const counts = new Map();
+    const allDishesByName = new Map(menuItems.map((m) => [m.name, m]));
+
+    weekPlan.days.forEach((d) => {
+      [d.lunch, d.dinner].forEach((slot) => {
+        if (!slot?.name) return;
+        slot.name.split(' + ').forEach((part) => {
+          const full = allDishesByName.get(part.trim());
+          (full?.ingredients || []).forEach((ing) => {
+            const clean = ing.trim();
+            if (!clean) return;
+            counts.set(clean, (counts.get(clean) || 0) + 1);
+          });
+        });
+      });
+    });
+
+    counts.forEach((weeklyFreq, name) => {
+      const lower = name.toLowerCase();
+      const entry = { name, weeksNeeded: 4, monthlyFreq: weeklyFreq * 4 };
+      if (/egg|chicken|fish|paneer|tofu|curd|milk|yogurt|cream|ricotta|parmesan|butter/.test(lower)) {
+        groups['Dairy, Eggs & Proteins'].push(entry);
+      } else if (/dal|rice|quinoa|oats|poha|flour|atta|pasta|penne|fusilli|noodle|rajma|chana|chickpea|bean|sprout|bread|roti|idli/.test(lower)) {
+        groups['Grains, Dal & Legumes'].push(entry);
+      } else if (/onion|tomato|spinach|palak|carrot|pea|matar|gobi|cauliflower|bhindi|okra|lauki|eggplant|baingan|methi|ginger|garlic|chili|coriander|cucumber|pepper|capsicum|broccoli|mushroom|lemon|mint/.test(lower)) {
+        groups['Fresh Produce & Veggies'].push(entry);
+      } else {
+        groups['Spices, Oils & Pantry'].push(entry);
+      }
+    });
+
+    return groups;
+  }, [weekPlan, menuItems]);
+
+  const totalMonthlyItems = Object.values(monthlyGroupedGroceries).reduce((s, arr) => s + arr.length, 0);
+
   return (
     <div className="app-shell">
       <CursorLightTrail />
@@ -522,6 +614,12 @@ export default function App() {
               <CalendarDays size={15} /> Weekly Plan
             </button>
             <button
+              className={`nav-tab ${activeTab === 'grocery' ? 'active' : ''}`}
+              onClick={() => setActiveTab('grocery')}
+            >
+              <ShoppingCart size={15} /> Monthly Grocery
+            </button>
+            <button
               className={`nav-tab ${activeTab === 'manage' ? 'active' : ''}`}
               onClick={() => setActiveTab('manage')}
             >
@@ -530,6 +628,21 @@ export default function App() {
           </nav>
 
           <div className="nav-actions">
+            <span
+              className="badge badge-season"
+              style={{ padding: '0.35rem 0.65rem', cursor: 'pointer' }}
+              onClick={() => setActiveTab('weekly')}
+              title="Sunday-to-Sunday weekly schedule countdown (auto-renews after Sunday)"
+            >
+              <Clock size={12} /> Sun Reset: {sundayTimer.label}
+            </span>
+            <span
+              className="badge badge-cat"
+              style={{ padding: '0.35rem 0.65rem' }}
+              title="Total dishes currently available in Dalgorithm"
+            >
+              {mlStatus?.sampleCount || menuItems.length} Dishes
+            </span>
             <button
               className="btn btn-secondary btn-sm"
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
@@ -1021,9 +1134,12 @@ export default function App() {
                   <select className="select-input" value={weekGoal} onChange={(e) => setWeekGoal(e.target.value)}>
                     <option value="balanced">Balanced Week</option>
                     <option value="high-protein">High-Protein Week</option>
+                    <option value="low-fat">Less Fat / Low-Fat Week</option>
                     <option value="high-fat">Healthy-Fat Week</option>
                     <option value="low-carb">Low-Carb / Light Week</option>
                     <option value="high-fiber">High-Fiber Week</option>
+                    <option value="weight-loss">Weight Loss Week</option>
+                    <option value="muscle-gain">Muscle Gain Week</option>
                   </select>
                   <select className="select-input" value={weekDiet} onChange={(e) => setWeekDiet(e.target.value)}>
                     <option value="All">All Diets</option>
@@ -1228,7 +1344,106 @@ export default function App() {
           </>
         )}
 
-        {/* ==================== TAB 4: MANAGE MENU (AUTH PROTECTED) ==================== */}
+        {/* ==================== TAB 4: MONTHLY GROCERY LIST ==================== */}
+        {activeTab === 'grocery' && (
+          <section>
+            <div className="hero-card">
+              <div className="hero-top">
+                <div>
+                  <h1>Monthly (4-Week) Grocery List</h1>
+                  <p>
+                    Compiled from your current <strong>{weekGoal.toUpperCase()}</strong> ({weekSeason} Market) schedule.
+                    Stock up once a month or check off what&apos;s already in your kitchen.
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      const lines = Object.entries(monthlyGroupedGroceries)
+                        .filter(([, arr]) => arr.length > 0)
+                        .map(([g, arr]) => `${g}:\n` + arr.map((i) => `- ${i.name} (x4 weeks)`).join('\n'))
+                        .join('\n\n');
+                      navigator.clipboard?.writeText(lines).catch(() => {});
+                      showToast('Copied full Monthly Grocery List to clipboard!');
+                    }}
+                  >
+                    <Copy size={15} /> Copy Monthly List
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() =>
+                      downloadMonthlyGroceryPdf(monthlyGroupedGroceries, {
+                        season: weekSeason,
+                        macroPriority: weekGoal,
+                        monthlyCost: (weekPlan?.weeklyTotalPrice || 1400) * 4,
+                      })
+                    }
+                  >
+                    <FileDown size={15} /> Download Monthly PDF
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => {
+                      const allItems = Object.values(monthlyGroupedGroceries)
+                        .flat()
+                        .map((i) => i.name)
+                        .filter((name) => !checkedGroceries[name]);
+                      setBuyDish({ name: 'Monthly Dalgorithm Groceries', ingredients: allItems });
+                    }}
+                  >
+                    <ShoppingBag size={15} /> Buy Missing
+                  </button>
+                </div>
+              </div>
+
+              <div className="pill-row">
+                <span className="badge badge-cat">{totalMonthlyItems} Unique Ingredients</span>
+                <span className="badge badge-season">{weekSeason} Market Ready</span>
+                <span className="badge badge-price">
+                  Est. Monthly Food Budget: ₹{(weekPlan?.weeklyTotalPrice || 1400) * 4}
+                </span>
+              </div>
+            </div>
+
+            <div className="week-grid">
+              {Object.entries(monthlyGroupedGroceries).map(([groupName, items]) => (
+                <div key={groupName} className="panel-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                    <h3 style={{ fontSize: '1.1rem' }}>{groupName}</h3>
+                    <span className="badge badge-cat">{items.length} items</span>
+                  </div>
+                  {items.length === 0 ? (
+                    <p style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>No items in this category.</p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
+                      {items.map((item) => {
+                        const done = Boolean(checkedGroceries[item.name]);
+                        return (
+                          <label key={item.name} className={`grocery-item ${done ? 'checked' : ''}`}>
+                            <input
+                              type="checkbox"
+                              checked={done}
+                              onChange={() =>
+                                setCheckedGroceries((prev) => ({ ...prev, [item.name]: !prev[item.name] }))
+                              }
+                            />
+                            <span style={{ flex: 1 }}>{item.name}</span>
+                            <span className="badge badge-cat" style={{ fontSize: '0.68rem' }}>
+                              x{item.weeksNeeded}w
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ==================== TAB 5: MANAGE MENU (AUTH PROTECTED) ==================== */}
         {activeTab === 'manage' && (
           <section>
             {!user ? (
@@ -1337,6 +1552,7 @@ export default function App() {
                 <li><button onClick={() => { setActiveTab('explore'); window.scrollTo(0, 0); }}>Explore & 3D Tiffin</button></li>
                 <li><button onClick={() => { setActiveTab('predict'); window.scrollTo(0, 0); }}>ML Macro Predictor</button></li>
                 <li><button onClick={() => { setActiveTab('weekly'); window.scrollTo(0, 0); }}>7-Day Weekly Menu</button></li>
+                <li><button onClick={() => { setActiveTab('grocery'); window.scrollTo(0, 0); }}>Monthly Grocery List</button></li>
                 <li><button onClick={() => { setActiveTab('manage'); window.scrollTo(0, 0); }}>Manage Menu (Account)</button></li>
               </ul>
             </div>

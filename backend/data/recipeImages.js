@@ -63,6 +63,16 @@ const DISH_IMAGES = {
   "Korean Bibimbap Veg & Egg Bowl": "https://images.unsplash.com/photo-1553163147-622ab57be1c7?auto=format&fit=crop&w=800&q=80",
   "Lebanese Falafel & Hummus Protein Plate": "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80",
   "Vietnamese Chicken Pho Noodle Bowl": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=800&q=80",
+  "Steamed Idli & Vegetable Sambar (Low-Fat)": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=800&q=80",
+  "Khaman Dhokla (Steamed Chickpea Flour)": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80",
+  "Oats & Moong Dal Chilla (High-Protein Low-Fat)": "https://images.unsplash.com/photo-1510693206972-df098062cb71?auto=format&fit=crop&w=800&q=80",
+  "Kanda Poha with Peas & Lemon": "https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=800&q=80",
+  "Masoor Dal Tadka (Light Red Lentils)": "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80",
+  "Quinoa & Mixed Veg Khichdi": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
+  "Tandoori Fish Tikka (Low-Fat Grill)": "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=800&q=80",
+  "Veg Clear Ginger & Garlic Soup": "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80",
+  "Grilled Chicken & Mint Quinoa Salad": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+  "Tawa Roti & Chana Dal (Homestyle Low-Fat)": "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=80",
 };
 
 function getRecipeImage(name, category) {

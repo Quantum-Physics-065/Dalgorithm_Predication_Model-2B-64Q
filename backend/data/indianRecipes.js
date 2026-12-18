@@ -1379,6 +1379,269 @@ const rawRecipes = [
       "Simmer aromatic ginger-star anise broth for 20 minutes.",
       "Pour over cooked rice noodles and chicken; garnish with herbs and lime."
     ]
+  },
+
+  // ==================== LOW-FAT & EXTRA ML TRAINING DISHES ====================
+  {
+    name: "Steamed Idli & Vegetable Sambar (Low-Fat)",
+    category: "Rice & Roti",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Fermented rice-urad batter & drumstick-carrot sambar",
+    mealType: "Both",
+    dietType: "Veg",
+    calories: 240,
+    protein: 9,
+    carbs: 44,
+    fat: 2,
+    fiber: 5,
+    prepTime: 20,
+    spiceLevel: "Mild",
+    estimatedPrice: 65,
+    cravingTags: ["light", "low-fat", "homestyle", "quick"],
+    ingredients: [
+      "3 steamed idlis",
+      "1 cup drumstick & carrot sambar",
+      "1 tsp mustard seeds, curry leaves"
+    ],
+    recipeSteps: [
+      "Steam fermented idli batter for 10 minutes until fluffy.",
+      "Serve hot with vegetable sambar."
+    ]
+  },
+  {
+    name: "Khaman Dhokla (Steamed Chickpea Flour)",
+    category: "Dal & Lentils",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Besan, mustard seeds & fresh coriander",
+    mealType: "Lunch",
+    dietType: "Veg",
+    calories: 190,
+    protein: 9,
+    carbs: 30,
+    fat: 3,
+    fiber: 4,
+    prepTime: 20,
+    spiceLevel: "Mild",
+    estimatedPrice: 55,
+    cravingTags: ["light", "low-fat", "quick"],
+    ingredients: [
+      "1 cup besan (gram flour), 1 tbsp lemon juice",
+      "Mustard seeds, green chili, curry leaves, coriander"
+    ],
+    recipeSteps: [
+      "Whisk besan with water, turmeric, and lemon; steam 15 minutes.",
+      "Pour light mustard-chili water tadka on top."
+    ]
+  },
+  {
+    name: "Oats & Moong Dal Chilla (High-Protein Low-Fat)",
+    category: "Dal & Lentils",
+    cuisine: "Indian",
+    seasons: ["All-Season", "Winter"],
+    localMarketNote: "Rolled oats, yellow moong dal & spinach",
+    mealType: "Both",
+    dietType: "Veg",
+    calories: 235,
+    protein: 15,
+    carbs: 32,
+    fat: 4,
+    fiber: 6,
+    prepTime: 20,
+    spiceLevel: "Medium",
+    estimatedPrice: 70,
+    cravingTags: ["protein-rich", "low-fat", "quick", "high-fiber"],
+    ingredients: [
+      "1/2 cup soaked moong dal, 1/3 cup oats",
+      "Chopped spinach, onion, ginger, green chili, 1 tsp oil"
+    ],
+    recipeSteps: [
+      "Blend soaked moong dal and oats into smooth batter.",
+      "Cook thin savory pancakes on non-stick tawa with minimal oil."
+    ]
+  },
+  {
+    name: "Kanda Poha with Peas & Lemon",
+    category: "Rice & Roti",
+    cuisine: "Indian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Flattened rice, fresh winter peas & onions",
+    mealType: "Lunch",
+    dietType: "Veg",
+    calories: 245,
+    protein: 6,
+    carbs: 44,
+    fat: 4,
+    fiber: 4,
+    prepTime: 15,
+    spiceLevel: "Mild",
+    estimatedPrice: 50,
+    cravingTags: ["quick", "light", "low-fat", "homestyle"],
+    ingredients: [
+      "1.5 cups thick poha, 1/3 cup green peas",
+      "1 onion, mustard seeds, curry leaves, turmeric, lemon"
+    ],
+    recipeSteps: [
+      "Rinse poha and drain. Temper mustard seeds, curry leaves, onions, and peas.",
+      "Toss poha with turmeric and salt; finish with lemon juice."
+    ]
+  },
+  {
+    name: "Masoor Dal Tadka (Light Red Lentils)",
+    category: "Dal & Lentils",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Split red lentils, garlic & cumin",
+    mealType: "Both",
+    dietType: "Veg",
+    calories: 210,
+    protein: 14,
+    carbs: 31,
+    fat: 3,
+    fiber: 7,
+    prepTime: 20,
+    spiceLevel: "Medium",
+    estimatedPrice: 65,
+    cravingTags: ["light", "low-fat", "protein-rich", "high-fiber"],
+    ingredients: [
+      "3/4 cup red masoor dal",
+      "4 garlic cloves, 1 tomato, 1 tsp ghee, cumin"
+    ],
+    recipeSteps: [
+      "Boil masoor dal with turmeric and tomato until soft.",
+      "Finish with a light 1-tsp ghee garlic-cumin tadka."
+    ]
+  },
+  {
+    name: "Quinoa & Mixed Veg Khichdi",
+    category: "Rice & Roti",
+    cuisine: "Indian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Quinoa, moong dal, carrots & winter peas",
+    mealType: "Dinner",
+    dietType: "Veg",
+    calories: 265,
+    protein: 13,
+    carbs: 40,
+    fat: 4,
+    fiber: 7,
+    prepTime: 25,
+    spiceLevel: "Mild",
+    estimatedPrice: 115,
+    cravingTags: ["light", "low-fat", "high-fiber", "warm"],
+    ingredients: [
+      "1/2 cup quinoa, 1/3 cup yellow moong dal",
+      "Carrots, peas, beans, 1 tsp ghee, cumin"
+    ],
+    recipeSteps: [
+      "Pressure cook quinoa, moong dal, and diced veggies with turmeric.",
+      "Temper cumin in 1 tsp ghee and mix."
+    ]
+  },
+  {
+    name: "Tandoori Fish Tikka (Low-Fat Grill)",
+    category: "Chicken & Meat",
+    cuisine: "Indian",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Fresh fish fillets, yogurt & tandoori spices",
+    mealType: "Dinner",
+    dietType: "Non-Veg",
+    calories: 230,
+    protein: 32,
+    carbs: 5,
+    fat: 7,
+    fiber: 1,
+    prepTime: 25,
+    spiceLevel: "Spicy",
+    estimatedPrice: 190,
+    cravingTags: ["protein-rich", "low-fat", "low-carb", "smoky"],
+    ingredients: [
+      "220g boneless fish cubes",
+      "3 tbsp low-fat curd, tandoori masala, ajwain, lemon"
+    ],
+    recipeSteps: [
+      "Marinate fish in spiced curd for 15 minutes.",
+      "Grill on non-stick tawa or air-fryer until flaky and charred."
+    ]
+  },
+  {
+    name: "Veg Clear Ginger & Garlic Soup",
+    category: "Soup",
+    cuisine: "Worldwide",
+    seasons: ["Winter", "All-Season"],
+    localMarketNote: "Winter carrots, cabbage, ginger & garlic",
+    mealType: "Dinner",
+    dietType: "Veg",
+    calories: 75,
+    protein: 3,
+    carbs: 13,
+    fat: 1,
+    fiber: 3,
+    prepTime: 15,
+    spiceLevel: "Mild",
+    estimatedPrice: 60,
+    cravingTags: ["light", "low-fat", "low-carb", "warm", "quick"],
+    ingredients: [
+      "Finely chopped carrots, cabbage, French beans, spring onions",
+      "1 tbsp minced ginger & garlic, black pepper"
+    ],
+    recipeSteps: [
+      "Simmer ginger and garlic in vegetable stock for 5 minutes.",
+      "Add crisp veggies and black pepper; cook 4 minutes and serve steaming hot."
+    ]
+  },
+  {
+    name: "Grilled Chicken & Mint Quinoa Salad",
+    category: "Worldwide",
+    cuisine: "Worldwide",
+    seasons: ["All-Season"],
+    localMarketNote: "Lean chicken breast, cucumber, mint & lemon",
+    mealType: "Lunch",
+    dietType: "Non-Veg",
+    calories: 295,
+    protein: 34,
+    carbs: 24,
+    fat: 5,
+    fiber: 5,
+    prepTime: 20,
+    spiceLevel: "Mild",
+    estimatedPrice: 165,
+    cravingTags: ["protein-rich", "low-fat", "light", "quick"],
+    ingredients: [
+      "170g grilled chicken breast, 1/3 cup cooked quinoa",
+      "Cucumber, tomato, mint leaves, lemon juice"
+    ],
+    recipeSteps: [
+      "Grill seasoned chicken breast and slice.",
+      "Toss with quinoa, chopped veggies, mint, and lemon dressing."
+    ]
+  },
+  {
+    name: "Tawa Roti & Chana Dal (Homestyle Low-Fat)",
+    category: "Dal & Lentils",
+    cuisine: "Indian",
+    seasons: ["All-Season"],
+    localMarketNote: "Whole wheat phulka & protein-rich chana dal",
+    mealType: "Lunch",
+    dietType: "Veg",
+    calories: 280,
+    protein: 14,
+    carbs: 46,
+    fat: 4,
+    fiber: 9,
+    prepTime: 30,
+    spiceLevel: "Medium",
+    estimatedPrice: 70,
+    cravingTags: ["homestyle", "low-fat", "high-fiber", "comfort"],
+    ingredients: [
+      "2 dry whole-wheat tawa rotis",
+      "1 cup spiced chana dal with tomato & cumin"
+    ],
+    recipeSteps: [
+      "Pressure cook chana dal with turmeric and tomato; temper lightly with cumin.",
+      "Serve with 2 hot whole-wheat tawa rotis."
+    ]
   }
 ];
 
