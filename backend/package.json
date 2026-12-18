@@ -1,12 +1,13 @@
 {
   "name": "indian-menu-ml-backend",
   "version": "1.0.0",
-  "description": "MERN + ML Backend for Regular Indian Lunch & Dinner Menu Predictor",
+  "description": "Dalgorithm MERN + ML Backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "train": "node ml/trainModel.js"
+    "train": "node ml/trainModel.js",
+    "vercel-build": "echo Dalgorithm backend ready"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -14,7 +15,9 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
-    "mongodb-memory-server": "^9.2.0",
     "mongoose": "^8.3.2"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^9.2.0"
   }
 }

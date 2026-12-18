@@ -177,3 +177,50 @@ export function downloadMonthlyGroceryPdf(groupedGroceries, meta = {}) {
 
   doc.save('Dalgorithm-Monthly-Grocery-List.pdf');
 }
+
+/**
+ * Generate & print/download ONLY the ticked Veg & Non-Veg grocery items.
+ */
+export function downloadTickedGroceryPdf(vegTicked = [], nonVegTicked = []) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  let y = 16;
+
+  doc.setFillColor(194, 65, 12);
+  doc.rect(0, 0, pageWidth, 24, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text('Dalgorithm — Selected Grocery Shopping List', 14, 15);
+
+  y = 34;
+
+  const renderSection = (title, items, color) => {
+    if (items.length === 0) return;
+    doc.setFillColor(244, 242, 238);
+    doc.roundedRect(14, y, pageWidth - 28, 8, 1.5, 1.5, 'F');
+    doc.setTextColor(...color);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text(`${title} (${items.length})`, 18, y + 5.5);
+    y += 12;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(31, 41, 55);
+    items.forEach((item) => {
+      if (y > 275) {
+        doc.addPage();
+        y = 16;
+      }
+      doc.text(`[x]  ${item}`, 18, y);
+      y += 6.5;
+    });
+    y += 5;
+  };
+
+  renderSection('Veg Grocery Items', vegTicked, [21, 128, 61]);
+  renderSection('Non-Veg Grocery Items', nonVegTicked, [220, 38, 38]);
+
+  doc.save('Dalgorithm-Selected-Grocery-List.pdf');
+}

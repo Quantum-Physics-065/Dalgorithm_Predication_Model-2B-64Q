@@ -25,6 +25,8 @@ import {
   Clock,
   ShoppingCart,
   Copy,
+  Printer,
+  Unlock,
 } from 'lucide-react';
 import { apiFetch } from './api';
 import { useAuth } from './context/AuthContext';
@@ -35,7 +37,7 @@ import BuyIngredientsModal from './components/BuyIngredientsModal';
 import Tiffin3DScroll from './components/Tiffin3DScroll';
 import HeroFoodShowcase from './components/HeroFoodShowcase';
 import CursorLightTrail from './components/CursorLightTrail';
-import { downloadWeeklyPlanPdf, downloadMonthlyGroceryPdf } from './utils/pdfExport';
+import { downloadWeeklyPlanPdf, downloadMonthlyGroceryPdf, downloadTickedGroceryPdf } from './utils/pdfExport';
 import { getDishImageUrl, handleDishImageError } from './utils/foodImages';
 
 const CATEGORIES = [
@@ -83,6 +85,27 @@ const MACRO_GOALS = [
   { id: 'muscle-gain', title: 'Muscle Gain', desc: 'High Protein + Energy Carbs' },
   { id: 'balanced', title: 'Balanced Meal', desc: 'Everyday Lunch & Dinner' },
   { id: 'custom', title: 'Custom Macros', desc: 'Set exact Carbs/Protein/Fat' },
+];
+
+const DEFAULT_VEG_GROCERY = [
+  'Fresh Spinach (Palak)',
+  'Cauliflower (Phool Gobi)',
+  'Red Carrots & Green Peas (Matar)',
+  'Fresh Methi (Fenugreek) Leaves',
+  'Onions & Ripe Tomatoes',
+  'Paneer (200g–400g)',
+  'Toor, Moong & Masoor Dal',
+  'Basmati Rice & Whole-Wheat Atta',
+  'Desi Ghee, Olive Oil & Spices',
+  'Fresh Curd (Yogurt) & Milk',
+];
+
+const DEFAULT_NONVEG_GROCERY = [
+  'Farm Eggs (12–24 pack)',
+  'Skinless Chicken Breast / Thighs',
+  'Minced Chicken (Keema)',
+  'Fresh Fish Fillets (Surmai / Pomfret / Rohu)',
+  'Tandoori & Chicken Masala Spices',
 ];
 
 function getSundayResetInfo() {
@@ -189,6 +212,14 @@ export default function App() {
   const [maxPrepTime, setMaxPrepTime] = useState('All');
   const [checkedGroceries, setCheckedGroceries] = useState({});
   const [sundayTimer, setSundayTimer] = useState(() => getSundayResetInfo());
+
+  // Dedicated Veg & Non-Veg Grocery Checklist (Tick + Lock/Unlock + Print)
+  const [pantryVegItems, setPantryVegItems] = useState(DEFAULT_VEG_GROCERY);
+  const [pantryNonVegItems, setPantryNonVegItems] = useState(DEFAULT_NONVEG_GROCERY);
+  const [pantryTicked, setPantryTicked] = useState({});
+  const [pantryLocked, setPantryLocked] = useState({});
+  const [newPantryItem, setNewPantryItem] = useState('');
+  const [newPantryType, setNewPantryType] = useState('veg');
 
   const openDishWithAnim = (dish, event) => {
     if (event?.currentTarget) {
@@ -643,6 +674,13 @@ export default function App() {
             >
               {mlStatus?.sampleCount || menuItems.length} Dishes
             </span>
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() => setActiveTab('pantry')}
+              title="Veg & Non-Veg Grocery Checklist with Lock & Print"
+            >
+              <ShoppingBag size={15} /> Grocery
+            </button>
             <button
               className="btn btn-secondary btn-sm"
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
@@ -1443,7 +1481,200 @@ export default function App() {
           </section>
         )}
 
-        {/* ==================== TAB 5: MANAGE MENU (AUTH PROTECTED) ==================== */}
+        {/* ==================== TAB 5: VEG & NON-VEG GROCERY CHECKLIST (LOCK + PRINT) ==================== */}
+        {activeTab === 'pantry' && (() => {
+          const vegTicked = pantryVegItems.filter((i) => pantryTicked[i]);
+          const nonVegTicked = pantryNonVegItems.filter((i) => pantryTicked[i]);
+          const totalTicked = vegTicked.length + nonVegTicked.length;
+
+          const toggleTick = (name) => {
+            if (pantryLocked[name]) {
+              showToast(`"${name}" is locked! Unlock it first to change.`);
+              return;
+            }
+            setPantryTicked((prev) => ({ ...prev, [name]: !prev[name] }));
+          };
+
+          const toggleLock = (name) => {
+            setPantryLocked((prev) => ({ ...prev, [name]: !prev[name] }));
+          };
+
+          const handlePrintTicked = () => {
+            if (totalTicked === 0) {
+              showToast('Please tick at least one Veg or Non-Veg item to print.');
+              return;
+            }
+            const printWin = window.open('', '_blank', 'width=720,height=800');
+            if (!printWin) return;
+            printWin.document.write(`
+              <html><head><title>Dalgorithm Grocery List</title>
+              <style>
+                body { font-family: Inter, Arial, sans-serif; padding: 28px; color: #1f2937; }
+                h1 { color: #c2410c; margin-bottom: 4px; }
+                h2 { margin-top: 20px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+                ul { list-style: none; padding: 0; }
+                li { padding: 6px 0; font-size: 15px; }
+              </style></head><body>
+              <h1>Dalgorithm — Selected Grocery List</h1>
+              <p>Printed on ${new Date().toLocaleString()} · ${totalTicked} items selected</p>
+              ${vegTicked.length > 0 ? `<h2>Veg Items (${vegTicked.length})</h2><ul>${vegTicked.map((i) => `<li>&#9745; ${i}</li>`).join('')}</ul>` : ''}
+              ${nonVegTicked.length > 0 ? `<h2>Non-Veg Items (${nonVegTicked.length})</h2><ul>${nonVegTicked.map((i) => `<li>&#9745; ${i}</li>`).join('')}</ul>` : ''}
+              <script>window.onload = () => { window.print(); }</script>
+              </body></html>
+            `);
+            printWin.document.close();
+          };
+
+          return (
+            <section>
+              <div className="hero-card">
+                <div className="hero-top">
+                  <div>
+                    <h1>Veg &amp; Non-Veg Grocery Checklist</h1>
+                    <p>
+                      Tick the items you want to buy, <strong>Lock</strong> important items so they stay pinned, and print
+                      only the ticked list when you&apos;re ready!
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <button className="btn btn-secondary" onClick={handlePrintTicked}>
+                      <Printer size={15} /> Print Ticked List ({totalTicked})
+                    </button>
+                    <button
+                      className="btn btn-primary"
+                      disabled={totalTicked === 0}
+                      onClick={() => downloadTickedGroceryPdf(vegTicked, nonVegTicked)}
+                    >
+                      <FileDown size={15} /> Download Ticked PDF
+                    </button>
+                    <button
+                      className="btn btn-primary"
+                      disabled={totalTicked === 0}
+                      onClick={() =>
+                        setBuyDish({
+                          name: 'Selected Veg & Non-Veg Groceries',
+                          ingredients: [...vegTicked, ...nonVegTicked],
+                        })
+                      }
+                    >
+                      <ShoppingBag size={15} /> Buy Selected
+                    </button>
+                  </div>
+                </div>
+
+                {/* Add custom item */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const trimmed = newPantryItem.trim();
+                    if (!trimmed) return;
+                    if (newPantryType === 'veg') {
+                      if (!pantryVegItems.includes(trimmed)) setPantryVegItems((p) => [trimmed, ...p]);
+                    } else {
+                      if (!pantryNonVegItems.includes(trimmed)) setPantryNonVegItems((p) => [trimmed, ...p]);
+                    }
+                    setPantryTicked((prev) => ({ ...prev, [trimmed]: true }));
+                    setNewPantryItem('');
+                  }}
+                  style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1rem' }}
+                >
+                  <input
+                    className="form-control"
+                    style={{ flex: 1, minWidth: 200 }}
+                    placeholder="Add custom grocery item..."
+                    value={newPantryItem}
+                    onChange={(e) => setNewPantryItem(e.target.value)}
+                  />
+                  <select
+                    className="select-input"
+                    value={newPantryType}
+                    onChange={(e) => setNewPantryType(e.target.value)}
+                  >
+                    <option value="veg">Veg List</option>
+                    <option value="nonveg">Non-Veg List</option>
+                  </select>
+                  <button type="submit" className="btn btn-primary btn-sm">
+                    <PlusCircle size={14} /> Add Item
+                  </button>
+                </form>
+              </div>
+
+              <div className="form-row-2" style={{ alignItems: 'start' }}>
+                {/* Veg List */}
+                <div className="panel-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                    <h2 style={{ fontSize: '1.25rem', color: 'var(--green)' }}>Veg Grocery List</h2>
+                    <span className="badge badge-veg">{vegTicked.length} / {pantryVegItems.length} ticked</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {pantryVegItems.map((item) => {
+                      const ticked = Boolean(pantryTicked[item]);
+                      const locked = Boolean(pantryLocked[item]);
+                      return (
+                        <div
+                          key={item}
+                          className="grocery-item"
+                          style={{ justifyContent: 'space-between', border: ticked ? '1px solid var(--green)' : '1px solid transparent' }}
+                        >
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', flex: 1 }}>
+                            <input type="checkbox" checked={ticked} onChange={() => toggleTick(item)} />
+                            <span style={{ fontWeight: ticked ? 600 : 400 }}>{item}</span>
+                          </label>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ padding: '0.2rem 0.45rem' }}
+                            onClick={() => toggleLock(item)}
+                            title={locked ? 'Unlock item' : 'Lock item'}
+                          >
+                            {locked ? <Lock size={13} style={{ color: 'var(--primary)' }} /> : <Unlock size={13} />}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Non-Veg List */}
+                <div className="panel-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                    <h2 style={{ fontSize: '1.25rem', color: 'var(--danger)' }}>Non-Veg Grocery List</h2>
+                    <span className="badge badge-nonveg">{nonVegTicked.length} / {pantryNonVegItems.length} ticked</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {pantryNonVegItems.map((item) => {
+                      const ticked = Boolean(pantryTicked[item]);
+                      const locked = Boolean(pantryLocked[item]);
+                      return (
+                        <div
+                          key={item}
+                          className="grocery-item"
+                          style={{ justifyContent: 'space-between', border: ticked ? '1px solid var(--danger)' : '1px solid transparent' }}
+                        >
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', flex: 1 }}>
+                            <input type="checkbox" checked={ticked} onChange={() => toggleTick(item)} />
+                            <span style={{ fontWeight: ticked ? 600 : 400 }}>{item}</span>
+                          </label>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ padding: '0.2rem 0.45rem' }}
+                            onClick={() => toggleLock(item)}
+                            title={locked ? 'Unlock item' : 'Lock item'}
+                          >
+                            {locked ? <Lock size={13} style={{ color: 'var(--primary)' }} /> : <Unlock size={13} />}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* ==================== TAB 6: MANAGE MENU (AUTH PROTECTED) ==================== */}
         {activeTab === 'manage' && (
           <section>
             {!user ? (
