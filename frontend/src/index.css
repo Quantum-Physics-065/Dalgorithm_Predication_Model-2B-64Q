@@ -1133,3 +1133,37 @@ html {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================== SKIPPED RED STATE & WEEK PLAN WARNING ==================== */
+.dish-skipped-title {
+  color: var(--danger) !important;
+  text-decoration: line-through;
+}
+
+.badge-modified {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+}
+
+.grocery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.5rem;
+}
+
+.grocery-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.48rem 0.7rem;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.grocery-item.checked {
+  opacity: 0.55;
+  text-decoration: line-through;
+}

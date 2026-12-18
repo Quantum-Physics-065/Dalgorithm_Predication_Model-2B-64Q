@@ -18,17 +18,22 @@ import {
   Moon,
   FileDown,
   Leaf,
+  ShoppingBag,
+  AlertTriangle,
+  Ban,
+  CheckSquare,
 } from 'lucide-react';
 import { apiFetch } from './api';
 import { useAuth } from './context/AuthContext';
 import AuthModal from './components/AuthModal';
 import DishModal from './components/DishModal';
 import MenuFormModal from './components/MenuFormModal';
+import BuyIngredientsModal from './components/BuyIngredientsModal';
 import Tiffin3DScroll from './components/Tiffin3DScroll';
 import HeroFoodShowcase from './components/HeroFoodShowcase';
 import CursorLightTrail from './components/CursorLightTrail';
 import { downloadWeeklyPlanPdf } from './utils/pdfExport';
-import { getDishImageUrl, getCategoryFallback } from './utils/foodImages';
+import { getDishImageUrl, handleDishImageError } from './utils/foodImages';
 
 const CATEGORIES = [
   'All',
@@ -150,9 +155,22 @@ export default function App() {
   // Modals & notifications
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [selectedDish, setSelectedDish] = useState(null);
+  const [selectedDishOrigin, setSelectedDishOrigin] = useState(null);
+  const [buyDish, setBuyDish] = useState(null);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingDish, setEditingDish] = useState(null);
   const [toast, setToast] = useState('');
+  const [maxPrepTime, setMaxPrepTime] = useState('All');
+  const [checkedGroceries, setCheckedGroceries] = useState({});
+
+  const openDishWithAnim = (dish, event) => {
+    if (event?.currentTarget) {
+      setSelectedDishOrigin(event.currentTarget.getBoundingClientRect());
+    } else {
+      setSelectedDishOrigin(null);
+    }
+    setSelectedDish(dish);
+  };
 
   const showToast = (msg) => {
     setToast(msg);
@@ -370,6 +388,104 @@ export default function App() {
     }
   };
 
+  // Regenerate a single day box or single meal slot in the 7-day weekly plan, marking it Modified
+  const regenerateDaySlot = async (dayIndex, slot = 'both', extraExcludeId = null) => {
+    if (!weekPlan?.days) return;
+    const nextExcluded = extraExcludeId
+      ? Array.from(new Set([...excludedIds, String(extraExcludeId)]))
+      : excludedIds;
+    if (extraExcludeId) {
+      setExcludedIds(nextExcluded);
+    }
+
+    try {
+      const res = await apiFetch('/ml/predict', {
+        method: 'POST',
+        body: JSON.stringify({
+          macroPriority: weekGoal,
+          dietType: weekDiet,
+          cuisine: weekCuisine,
+          season: weekSeason,
+          strictSeason: true,
+          excludedIds: nextExcluded,
+        }),
+      });
+      const pool = res.allRanked || [];
+      if (pool.length === 0) {
+        showToast('No alternative dishes available with current filters.');
+        return;
+      }
+
+      const currentDay = weekPlan.days[dayIndex];
+      const pickAlt = (mealKey, currentName) => {
+        const filtered = pool.filter(
+          (d) =>
+            d.name !== currentName &&
+            (d.mealType === 'Both' || d.mealType === mealKey)
+        );
+        const candidates = filtered.length > 0 ? filtered : pool;
+        return candidates[Math.floor(Math.random() * Math.min(5, candidates.length))];
+      };
+
+      const newLunch =
+        slot === 'both' || slot === 'lunch'
+          ? pickAlt('Lunch', currentDay.lunch?.name)
+          : currentDay.lunch;
+      const newDinner =
+        slot === 'both' || slot === 'dinner'
+          ? pickAlt('Dinner', currentDay.dinner?.name)
+          : currentDay.dinner;
+
+      const updatedDays = weekPlan.days.map((d, idx) => {
+        if (idx !== dayIndex) return d;
+        return {
+          ...d,
+          modified: true,
+          lunch: newLunch,
+          dinner: newDinner,
+          dailyTotals: {
+            calories: (newLunch.calories || 0) + (newDinner.calories || 0),
+            protein: (newLunch.protein || 0) + (newDinner.protein || 0),
+            carbs: (newLunch.carbs || 0) + (newDinner.carbs || 0),
+            fat: (newLunch.fat || 0) + (newDinner.fat || 0),
+            fiber: (newLunch.fiber || 0) + (newDinner.fiber || 0),
+            estimatedPrice: (newLunch.estimatedPrice || 85) + (newDinner.estimatedPrice || 90),
+          },
+        };
+      });
+
+      setWeekPlan({ ...weekPlan, days: updatedDays });
+      showToast(`${currentDay.day} updated! Marked as changed in Week Plan.`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  // Filtered menu items by quick cook time
+  const visibleExploreItems =
+    maxPrepTime === '20'
+      ? menuItems.filter((d) => (d.prepTime || 25) <= 20)
+      : menuItems;
+
+  // Compute weekly grocery list from current 7-day plan
+  const weeklyGroceries = React.useMemo(() => {
+    if (!weekPlan?.days) return [];
+    const map = new Map();
+    const allDishesByName = new Map(menuItems.map((m) => [m.name, m]));
+    weekPlan.days.forEach((d) => {
+      [d.lunch, d.dinner].forEach((slot) => {
+        if (!slot?.name) return;
+        const baseName = slot.name.split(' + ')[0];
+        const full = allDishesByName.get(baseName);
+        (full?.ingredients || []).forEach((ing) => {
+          const clean = ing.trim();
+          if (clean && !map.has(clean)) map.set(clean, clean);
+        });
+      });
+    });
+    return Array.from(map.values()).slice(0, 24);
+  }, [weekPlan, menuItems]);
+
   return (
     <div className="app-shell">
       <CursorLightTrail />
@@ -534,17 +650,21 @@ export default function App() {
                 <option value="Eggetarian">Veg + Eggs</option>
                 <option value="Non-Veg">Non-Veg Only</option>
               </select>
+              <select className="select-input" value={maxPrepTime} onChange={(e) => setMaxPrepTime(e.target.value)}>
+                <option value="All">Any Cook Time</option>
+                <option value="20">Quick (&le; 20 mins)</option>
+              </select>
             </div>
 
             {loadingMenu ? (
               <p style={{ color: 'var(--muted)' }}>Loading Dalgorithm seasonal menu...</p>
-            ) : menuItems.length === 0 ? (
+            ) : visibleExploreItems.length === 0 ? (
               <div className="panel-card" style={{ textAlign: 'center', padding: '2rem' }}>
                 <p>No dishes match those filters for {season}. Try switching Season or clearing filters.</p>
               </div>
             ) : (
               <div className="menu-grid">
-                {menuItems.map((dish, idx) => {
+                {visibleExploreItems.map((dish, idx) => {
                   const isSkipped = excludedIds.includes(String(dish._id));
                   return (
                   <article
@@ -552,12 +672,11 @@ export default function App() {
                     className="dish-card scroll-reveal"
                     style={{
                       transitionDelay: `${Math.min(idx * 45, 280)}ms`,
-                      opacity: isSkipped ? 0.55 : undefined,
                     }}
                   >
                     <label
                       className="skip-checkbox-corner"
-                      title="Check to not suggest this dish next time"
+                      title="Check to exclude from ML & Weekly Planner (shows in red)"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <input
@@ -565,18 +684,22 @@ export default function App() {
                         checked={isSkipped}
                         onChange={() => toggleExcludeDish(dish)}
                       />
-                      <span>{isSkipped ? 'Skipped' : "Don't suggest"}</span>
+                      <span style={{ color: isSkipped ? '#fca5a5' : '#ffffff' }}>
+                        {isSkipped ? 'Not in ML' : "Don't suggest"}
+                      </span>
                     </label>
 
-                    <div className="dish-thumb-wrap" onClick={() => setSelectedDish(dish)} style={{ cursor: 'pointer' }}>
+                    <div
+                      className="dish-thumb-wrap"
+                      onClick={(e) => openDishWithAnim(dish, e)}
+                      style={{ cursor: 'pointer' }}
+                    >
                       <img
                         src={getDishImageUrl(dish)}
                         alt={dish.name}
                         className="dish-thumb"
                         loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.src = getCategoryFallback(dish.category);
-                        }}
+                        onError={(e) => handleDishImageError(e, dish)}
                       />
                       <div className="dish-thumb-overlay">
                         <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
@@ -585,7 +708,9 @@ export default function App() {
                     </div>
 
                     <div className="dish-header">
-                      <h3 className="dish-title">{dish.name}</h3>
+                      <h3 className={`dish-title ${isSkipped ? 'dish-skipped-title' : ''}`}>
+                        {dish.name}
+                      </h3>
                     </div>
 
                     <div className="badge-row">
@@ -609,9 +734,18 @@ export default function App() {
                     </div>
 
                     <div className="dish-footer">
-                      <button className="btn btn-secondary btn-sm" onClick={() => setSelectedDish(dish)}>
-                        View Recipe
-                      </button>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <button className="btn btn-secondary btn-sm" onClick={(e) => openDishWithAnim(dish, e)}>
+                          View Recipe
+                        </button>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => setBuyDish(dish)}
+                          title="Buy missing ingredients on Blinkit / Zepto"
+                        >
+                          <ShoppingBag size={13} /> Buy
+                        </button>
+                      </div>
                       {user && (
                         <div style={{ display: 'flex', gap: '0.35rem' }}>
                           <button
@@ -815,15 +949,13 @@ export default function App() {
                       <span>Don't suggest</span>
                     </label>
 
-                    <div className="dish-thumb-wrap" onClick={() => setSelectedDish(dish)} style={{ cursor: 'pointer' }}>
+                    <div className="dish-thumb-wrap" onClick={(e) => openDishWithAnim(dish, e)} style={{ cursor: 'pointer' }}>
                       <img
                         src={getDishImageUrl(dish)}
                         alt={dish.name}
                         className="dish-thumb"
                         loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.src = getCategoryFallback(dish.category);
-                        }}
+                        onError={(e) => handleDishImageError(e, dish)}
                       />
                       <div className="dish-thumb-overlay">
                         <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
@@ -852,9 +984,18 @@ export default function App() {
                     </div>
 
                     <div className="dish-footer">
-                      <button className="btn btn-secondary btn-sm" onClick={() => setSelectedDish(dish)}>
-                        View Recipe
-                      </button>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <button className="btn btn-secondary btn-sm" onClick={(e) => openDishWithAnim(dish, e)}>
+                          View Recipe
+                        </button>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => setBuyDish(dish)}
+                          title="Buy missing ingredients"
+                        >
+                          <ShoppingBag size={13} /> Buy
+                        </button>
+                      </div>
                       <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>Fiber: {dish.fiber || 0}g</span>
                     </div>
                   </article>
@@ -939,26 +1080,62 @@ export default function App() {
 
             {weekPlan?.days && (
               <div className="week-grid">
-                {weekPlan.days.map((d) => (
+                {weekPlan.days.map((d, dayIdx) => (
                   <div key={d.day} className="day-card">
                     <div className="day-header">
-                      <h3 style={{ fontSize: '1.15rem' }}>{d.day}</h3>
-                      <span className="badge badge-cat">{d.dailyTotals.calories} kcal</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        <h3 style={{ fontSize: '1.15rem' }}>{d.day}</h3>
+                        {d.modified && (
+                          <span className="badge badge-modified" title="This day was manually changed in your week plan">
+                            <AlertTriangle size={11} /> Changed
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <span className="badge badge-cat">{d.dailyTotals.calories} kcal</span>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => regenerateDaySlot(dayIdx, 'both')}
+                          title={`Regenerate ${d.day}`}
+                        >
+                          <RefreshCw size={12} />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="meal-slot">
-                      <div className="meal-slot-label">Lunch • {d.lunch.category}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                        <div className="meal-slot-label">Lunch • {d.lunch.category}</div>
+                        <button
+                          className="btn btn-danger btn-sm"
+                          style={{ padding: '0.15rem 0.45rem', fontSize: '0.68rem' }}
+                          onClick={() => regenerateDaySlot(dayIdx, 'lunch', d.lunch._id)}
+                          title="Not Include: skip this dish and pick another"
+                        >
+                          <Ban size={11} /> Not Include
+                        </button>
+                      </div>
                       <div style={{ fontWeight: 600, fontSize: '0.93rem' }}>{d.lunch.name}</div>
                       <div style={{ fontSize: '0.76rem', color: 'var(--muted)', marginTop: '0.2rem' }}>
-                        P: {d.lunch.protein}g · C: {d.lunch.carbs}g · F: {d.lunch.fat}g · {d.lunch.calories} kcal
+                        P: {d.lunch.protein}g · C: {d.lunch.carbs}g · F: {d.lunch.fat}g · {d.lunch.calories} kcal · ₹{d.lunch.estimatedPrice || 85}
                       </div>
                     </div>
 
                     <div className="meal-slot" style={{ marginBottom: '0.5rem' }}>
-                      <div className="meal-slot-label">Dinner • {d.dinner.category}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                        <div className="meal-slot-label">Dinner • {d.dinner.category}</div>
+                        <button
+                          className="btn btn-danger btn-sm"
+                          style={{ padding: '0.15rem 0.45rem', fontSize: '0.68rem' }}
+                          onClick={() => regenerateDaySlot(dayIdx, 'dinner', d.dinner._id)}
+                          title="Not Include: skip this dish and pick another"
+                        >
+                          <Ban size={11} /> Not Include
+                        </button>
+                      </div>
                       <div style={{ fontWeight: 600, fontSize: '0.93rem' }}>{d.dinner.name}</div>
                       <div style={{ fontSize: '0.76rem', color: 'var(--muted)', marginTop: '0.2rem' }}>
-                        P: {d.dinner.protein}g · C: {d.dinner.carbs}g · F: {d.dinner.fat}g · {d.dinner.calories} kcal
+                        P: {d.dinner.protein}g · C: {d.dinner.carbs}g · F: {d.dinner.fat}g · {d.dinner.calories} kcal · ₹{d.dinner.estimatedPrice || 90}
                       </div>
                     </div>
 
@@ -972,6 +1149,51 @@ export default function App() {
                   </div>
                 ))}
               </div>
+            )}
+
+            {/* Smart Weekly Grocery List */}
+            {weeklyGroceries.length > 0 && (
+              <section className="panel-card" style={{ marginTop: '1.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.3rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                      <CheckSquare size={18} style={{ color: 'var(--primary)' }} /> Smart Weekly Grocery Checklist
+                    </h2>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+                      Auto-compiled from your 7-day plan. Check off items you already have at home!
+                    </p>
+                  </div>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      const remaining = weeklyGroceries.filter((g) => !checkedGroceries[g]);
+                      setBuyDish({ name: 'Weekly Dalgorithm Groceries', ingredients: remaining });
+                    }}
+                  >
+                    <ShoppingBag size={14} /> Buy Missing on Blinkit / Zepto
+                  </button>
+                </div>
+                <div className="grocery-grid">
+                  {weeklyGroceries.map((item) => {
+                    const done = Boolean(checkedGroceries[item]);
+                    return (
+                      <label
+                        key={item}
+                        className={`grocery-item ${done ? 'checked' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={done}
+                          onChange={() =>
+                            setCheckedGroceries((prev) => ({ ...prev, [item]: !prev[item] }))
+                          }
+                        />
+                        <span>{item}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </section>
             )}
 
             {user && savedPlans.length > 0 && (
@@ -1043,15 +1265,13 @@ export default function App() {
                       className="dish-card scroll-reveal"
                       style={{ transitionDelay: `${Math.min(idx * 45, 280)}ms` }}
                     >
-                      <div className="dish-thumb-wrap" onClick={() => setSelectedDish(dish)} style={{ cursor: 'pointer' }}>
+                      <div className="dish-thumb-wrap" onClick={(e) => openDishWithAnim(dish, e)} style={{ cursor: 'pointer' }}>
                         <img
                           src={getDishImageUrl(dish)}
                           alt={dish.name}
                           className="dish-thumb"
                           loading="lazy"
-                          onError={(e) => {
-                            e.currentTarget.src = getCategoryFallback(dish.category);
-                          }}
+                          onError={(e) => handleDishImageError(e, dish)}
                         />
                         <div className="dish-thumb-overlay">
                           <span className={dietBadgeClass(dish.dietType)}>{dish.dietType}</span>
@@ -1060,7 +1280,9 @@ export default function App() {
                       </div>
 
                       <div className="dish-header">
-                        <h3 className="dish-title">{dish.name}</h3>
+                        <h3 className={`dish-title ${excludedIds.includes(String(dish._id)) ? 'dish-skipped-title' : ''}`}>
+                          {dish.name}
+                        </h3>
                       </div>
                       <div className="badge-row">
                         <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
@@ -1152,9 +1374,17 @@ export default function App() {
 
       <DishModal
         dish={selectedDish}
+        originRect={selectedDishOrigin}
         onClose={() => setSelectedDish(null)}
         canEdit={Boolean(user)}
         onEdit={handleOpenEditDish}
+        onBuyIngredients={(d) => setBuyDish(d)}
+      />
+
+      <BuyIngredientsModal
+        dish={buyDish}
+        isOpen={Boolean(buyDish)}
+        onClose={() => setBuyDish(null)}
       />
 
       <MenuFormModal

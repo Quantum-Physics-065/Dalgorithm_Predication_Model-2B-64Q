@@ -20,3 +20,42 @@ export function getDishImageUrl(dish) {
 export function getCategoryFallback(category) {
   return FALLBACK_BY_CATEGORY[category] || FALLBACK_BY_CATEGORY.Other;
 }
+
+/**
+ * Guaranteed inline SVG fallback so no recipe card ever shows a broken image icon.
+ */
+export function buildFoodSvgFallback(title = 'Dalgorithm Dish', category = 'Indian') {
+  const safeTitle = String(title).slice(0, 28).replace(/[<>&"]/g, '');
+  const safeCat = String(category).replace(/[<>&"]/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ea580c"/>
+        <stop offset="55%" stop-color="#c2410c"/>
+        <stop offset="100%" stop-color="#7e22ce"/>
+      </linearGradient>
+    </defs>
+    <rect width="800" height="450" fill="url(#g)"/>
+    <circle cx="400" cy="195" r="88" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.45)" stroke-width="4"/>
+    <circle cx="400" cy="195" r="62" fill="rgba(255,255,255,0.22)"/>
+    <text x="400" y="330" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="26" font-weight="700">${safeTitle}</text>
+    <text x="400" y="365" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-family="Inter, sans-serif" font-size="16">${safeCat}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+export function handleDishImageError(e, dish) {
+  const img = e.currentTarget;
+  if (!img.dataset.triedCategory) {
+    img.dataset.triedCategory = '1';
+    const catUrl = getCategoryFallback(dish?.category);
+    if (img.src !== catUrl) {
+      img.src = catUrl;
+      return;
+    }
+  }
+  if (!img.dataset.triedSvg) {
+    img.dataset.triedSvg = '1';
+    img.src = buildFoodSvgFallback(dish?.name, dish?.category);
+  }
+}
