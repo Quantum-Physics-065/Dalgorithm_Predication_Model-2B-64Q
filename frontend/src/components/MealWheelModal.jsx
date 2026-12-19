@@ -13,12 +13,37 @@ const SLICE_COLORS = [
   '#4f46e5',
 ];
 
+const WHEEL_CHOICES = [
+  { id: 'All', label: 'All Dishes' },
+  { id: 'Veg', label: 'Veg Only' },
+  { id: 'Non-Veg', label: 'Non-Veg' },
+  { id: 'Eggs', label: 'Eggs' },
+  { id: 'Soup', label: 'Soup' },
+  { id: 'high-protein', label: 'High Protein' },
+  { id: 'low-fat', label: 'Low Fat' },
+  { id: 'Italian', label: 'Italian' },
+  { id: 'Worldwide', label: 'Worldwide' },
+];
+
 export default function MealWheelModal({ isOpen, onClose, dishes, onSelectDish }) {
+  const [choice, setChoice] = useState('All');
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState(null);
 
-  const pool = useMemo(() => (dishes || []).slice(0, 8), [dishes]);
+  const pool = useMemo(() => {
+    const list = dishes || [];
+    const filtered = list.filter((d) => {
+      if (choice === 'All') return true;
+      if (choice === 'Veg') return d.dietType === 'Veg';
+      if (choice === 'Non-Veg') return d.dietType === 'Non-Veg' || d.dietType === 'Eggetarian';
+      if (choice === 'high-protein') return d.predictedClass === 'high-protein' || d.protein >= 18;
+      if (choice === 'low-fat') return d.fat <= 8;
+      if (choice === 'Italian' || choice === 'Worldwide') return d.cuisine === choice;
+      return d.category === choice;
+    });
+    return (filtered.length > 0 ? filtered : list).slice(0, 8);
+  }, [dishes, choice]);
 
   if (!isOpen) return null;
 
@@ -30,21 +55,20 @@ export default function MealWheelModal({ isOpen, onClose, dishes, onSelectDish }
     setWinner(null);
 
     const winIdx = Math.floor(Math.random() * pool.length);
-    // Align chosen slice with top pointer (0 deg)
     const targetOffset = 360 - (winIdx * sliceAngle + sliceAngle / 2);
-    const extraSpins = 360 * 5;
+    const extraSpins = 360 * 6;
     const nextRotation = rotation + extraSpins + ((targetOffset - (rotation % 360) + 360) % 360);
 
     setRotation(nextRotation);
     setTimeout(() => {
       setSpinning(false);
       setWinner(pool[winIdx]);
-    }, 3300);
+    }, 3400);
   };
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-box" style={{ maxWidth: 540, textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-box" style={{ maxWidth: 560, textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2 style={{ fontSize: '1.35rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
             <Dices size={20} style={{ color: 'var(--primary)' }} /> Spin the Dalgorithm Wheel
@@ -54,13 +78,32 @@ export default function MealWheelModal({ isOpen, onClose, dishes, onSelectDish }
           </button>
         </div>
 
-        <p style={{ fontSize: '0.84rem', color: 'var(--muted)', marginBottom: '1rem' }}>
-          Can&apos;t decide what to eat? Spin the wheel across {pool.length} in-season dishes!
+        <p style={{ fontSize: '0.83rem', color: 'var(--muted)', marginBottom: '0.65rem' }}>
+          Pick your food choice below, then spin the circle to land on a random meal!
         </p>
 
+        {/* User Food Choice Selector */}
+        <div className="pill-row" style={{ justifyContent: 'center', marginBottom: '1rem', marginTop: 0 }}>
+          {WHEEL_CHOICES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`pill ${choice === c.id ? 'active' : ''}`}
+              style={{ padding: '0.28rem 0.68rem', fontSize: '0.75rem' }}
+              onClick={() => {
+                if (!spinning) {
+                  setChoice(c.id);
+                  setWinner(null);
+                }
+              }}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+
         {/* Wheel Container */}
-        <div style={{ position: 'relative', width: 260, height: 260, margin: '0 auto 1.15rem' }}>
-          {/* Top Pointer */}
+        <div style={{ position: 'relative', width: 264, height: 264, margin: '0 auto 1.1rem' }}>
           <div
             style={{
               position: 'absolute',
@@ -83,7 +126,7 @@ export default function MealWheelModal({ isOpen, onClose, dishes, onSelectDish }
               width: '100%',
               height: '100%',
               transform: `rotate(${rotation}deg)`,
-              transition: spinning ? 'transform 3.2s cubic-bezier(0.12, 0.85, 0.22, 1)' : 'none',
+              transition: spinning ? 'transform 3.3s cubic-bezier(0.12, 0.85, 0.22, 1)' : 'none',
               borderRadius: '50%',
               boxShadow: '0 12px 30px rgba(0,0,0,0.22)',
             }}

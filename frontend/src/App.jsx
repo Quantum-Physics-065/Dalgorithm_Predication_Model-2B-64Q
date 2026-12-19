@@ -225,6 +225,7 @@ export default function App() {
   const [pantryLocked, setPantryLocked] = useState({});
   const [newPantryItem, setNewPantryItem] = useState('');
   const [newPantryType, setNewPantryType] = useState('veg');
+  const [grocerySubTab, setGrocerySubTab] = useState('checklist');
 
   const openDishWithAnim = (dish, event) => {
     if (event?.currentTarget) {
@@ -281,7 +282,6 @@ export default function App() {
         strictSeason: true,
         category: mlCategory,
         craving: mlCraving,
-        excludedIds,
       };
       if (macroPriority === 'custom') {
         body.targetProtein = Number(targetProtein);
@@ -561,7 +561,21 @@ export default function App() {
       return { ...d, fridgeMatches: hits };
     })
     .filter((d) => (fridgeTerms.length > 0 ? d.fridgeMatches > 0 : true))
-    .sort((a, b) => b.fridgeMatches - a.fridgeMatches);
+    .sort((a, b) => {
+      const aSkip = excludedIds.includes(String(a._id)) ? 1 : 0;
+      const bSkip = excludedIds.includes(String(b._id)) ? 1 : 0;
+      if (aSkip !== bSkip) return aSkip - bSkip;
+      return b.fridgeMatches - a.fridgeMatches;
+    });
+
+  // Sort ML predictions so "Don't suggest" items move to the end in red strikethrough instead of disappearing
+  const sortedPredictions = React.useMemo(() => {
+    return [...predictions].sort((a, b) => {
+      const aSkip = excludedIds.includes(String(a._id)) ? 1 : 0;
+      const bSkip = excludedIds.includes(String(b._id)) ? 1 : 0;
+      return aSkip - bSkip;
+    });
+  }, [predictions, excludedIds]);
 
   // Compute weekly grocery list from current 7-day plan
   const weeklyGroceries = React.useMemo(() => {
@@ -667,7 +681,7 @@ export default function App() {
               className={`nav-tab ${activeTab === 'grocery' ? 'active' : ''}`}
               onClick={() => setActiveTab('grocery')}
             >
-              <ShoppingCart size={15} /> Monthly Grocery
+              <ShoppingCart size={15} /> Grocery
             </button>
             <button
               className={`nav-tab ${activeTab === 'manage' ? 'active' : ''}`}
@@ -680,35 +694,28 @@ export default function App() {
           <div className="nav-actions">
             <span
               className="badge badge-season"
-              style={{ padding: '0.35rem 0.65rem', cursor: 'pointer' }}
+              style={{ padding: '0.32rem 0.55rem', cursor: 'pointer', whiteSpace: 'nowrap' }}
               onClick={() => setActiveTab('weekly')}
               title="Sunday-to-Sunday weekly schedule countdown (auto-renews after Sunday)"
             >
-              <Clock size={12} /> Sun Reset: {sundayTimer.label}
+              <Clock size={12} /> {sundayTimer.label}
             </span>
             <span
               className="badge badge-cat"
-              style={{ padding: '0.35rem 0.65rem' }}
+              style={{ padding: '0.32rem 0.55rem', whiteSpace: 'nowrap' }}
               title="Total dishes currently available in Dalgorithm"
             >
               {mlStatus?.sampleCount || menuItems.length} Dishes
             </span>
             <button
               className="btn btn-secondary btn-sm"
-              onClick={() => setActiveTab('pantry')}
-              title="Veg & Non-Veg Grocery Checklist with Lock & Print"
-            >
-              <ShoppingBag size={15} /> Grocery
-            </button>
-            <button
-              className="btn btn-secondary btn-sm"
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
               title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
             >
-              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
+              {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
             </button>
-            <button className="btn btn-primary btn-sm" onClick={handleOpenAddDish}>
-              <PlusCircle size={15} /> Add Dish
+            <button className="btn btn-primary btn-sm" onClick={handleOpenAddDish} style={{ whiteSpace: 'nowrap' }}>
+              <PlusCircle size={14} /> Add Dish
             </button>
             {user ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -884,7 +891,7 @@ export default function App() {
                   return (
                   <article
                     key={dish._id}
-                    className="dish-card scroll-reveal"
+                    className={`dish-card scroll-reveal ${isSkipped ? 'dish-card-skipped' : ''}`}
                     style={{
                       transitionDelay: `${Math.min(idx * 45, 280)}ms`,
                     }}
@@ -1139,34 +1146,43 @@ export default function App() {
                   <p style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
                     {mlDietType !== 'All' ? `${mlDietType} · ` : ''}
                     {mlSeason !== 'All' ? `${mlSeason} Market Available · ` : ''}
-                    Ranked by macro-distance & category fit ({predictions.length} matches)
+                    Ranked by macro-distance & category fit ({sortedPredictions.length} matches)
                   </p>
                 </div>
-                {excludedIds.length > 0 && (
-                  <button className="btn btn-secondary btn-sm" onClick={() => setExcludedIds([])}>
-                    Restore {excludedIds.length} Skipped Dish{excludedIds.length > 1 ? 'es' : ''}
+                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <button className="btn btn-secondary btn-sm" onClick={() => setWheelOpen(true)}>
+                    <Dices size={14} /> Spin Wheel
                   </button>
-                )}
+                  {excludedIds.length > 0 && (
+                    <button className="btn btn-secondary btn-sm" onClick={() => setExcludedIds([])}>
+                      Restore {excludedIds.length} Skipped Dish{excludedIds.length > 1 ? 'es' : ''}
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="menu-grid">
-                {predictions.map((dish, idx) => (
+                {sortedPredictions.map((dish, idx) => {
+                  const isSkipped = excludedIds.includes(String(dish._id));
+                  return (
                   <article
                     key={dish._id}
-                    className="dish-card scroll-reveal"
+                    className={`dish-card scroll-reveal ${isSkipped ? 'dish-card-skipped' : ''}`}
                     style={{ transitionDelay: `${Math.min(idx * 45, 280)}ms` }}
                   >
                     <label
                       className="skip-checkbox-corner"
-                      title="Check to not suggest this dish next time"
+                      title="Check to mark red & move to end (excluded from Weekly Plan)"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <input
                         type="checkbox"
-                        checked={excludedIds.includes(String(dish._id))}
+                        checked={isSkipped}
                         onChange={() => toggleExcludeDish(dish)}
                       />
-                      <span>Don't suggest</span>
+                      <span style={{ color: isSkipped ? '#fca5a5' : '#ffffff' }}>
+                        {isSkipped ? 'Skipped' : "Don't suggest"}
+                      </span>
                     </label>
 
                     <div className="dish-thumb-wrap" onClick={(e) => openDishWithAnim(dish, e)} style={{ cursor: 'pointer' }}>
@@ -1184,7 +1200,7 @@ export default function App() {
                     </div>
 
                     <div className="dish-header">
-                      <h3 className="dish-title">{dish.name}</h3>
+                      <h3 className={`dish-title ${isSkipped ? 'dish-skipped-title' : ''}`}>{dish.name}</h3>
                       <span className="badge badge-price">₹{dish.estimatedPrice || 90}</span>
                     </div>
 
@@ -1224,7 +1240,8 @@ export default function App() {
                       <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>Fiber: {dish.fiber || 0}g</span>
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             </section>
           </div>
@@ -1456,9 +1473,26 @@ export default function App() {
           </>
         )}
 
-        {/* ==================== TAB 4: MONTHLY GROCERY LIST ==================== */}
+        {/* ==================== TAB 4: UNIFIED GROCERY (CHECKLIST + MONTHLY) ==================== */}
         {activeTab === 'grocery' && (
           <section>
+            <div className="pill-row" style={{ marginBottom: '1rem', marginTop: 0 }}>
+              <button
+                className={`pill ${grocerySubTab === 'checklist' ? 'active' : ''}`}
+                onClick={() => setGrocerySubTab('checklist')}
+              >
+                Veg &amp; Non-Veg Checklist (Tick / Lock / Print)
+              </button>
+              <button
+                className={`pill ${grocerySubTab === 'monthly' ? 'active' : ''}`}
+                onClick={() => setGrocerySubTab('monthly')}
+              >
+                Monthly (4-Week) Grocery List
+              </button>
+            </div>
+
+            {grocerySubTab === 'monthly' && (
+              <>
             <div className="hero-card">
               <div className="hero-top">
                 <div>
@@ -1552,11 +1586,10 @@ export default function App() {
                 </div>
               ))}
             </div>
-          </section>
-        )}
+              </>
+            )}
 
-        {/* ==================== TAB 5: VEG & NON-VEG GROCERY CHECKLIST (LOCK + PRINT) ==================== */}
-        {activeTab === 'pantry' && (() => {
+            {grocerySubTab === 'checklist' && (() => {
           const vegTicked = pantryVegItems.filter((i) => pantryTicked[i]);
           const nonVegTicked = pantryNonVegItems.filter((i) => pantryTicked[i]);
           const totalTicked = vegTicked.length + nonVegTicked.length;
@@ -1600,7 +1633,7 @@ export default function App() {
           };
 
           return (
-            <section>
+            <div>
               <div className="hero-card">
                 <div className="hero-top">
                   <div>
@@ -1744,9 +1777,11 @@ export default function App() {
                   </div>
                 </div>
               </div>
-            </section>
+            </div>
           );
         })()}
+          </section>
+        )}
 
         {/* ==================== TAB 6: MANAGE MENU (AUTH PROTECTED) ==================== */}
         {activeTab === 'manage' && (
