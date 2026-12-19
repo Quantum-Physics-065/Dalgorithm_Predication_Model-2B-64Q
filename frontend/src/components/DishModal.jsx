@@ -91,6 +91,30 @@ export default function DishModal({ dish, originRect, onClose, canEdit, onEdit, 
           <div className="macro-cell"><strong>{dish.fat}g</strong><span>Fat</span></div>
         </div>
 
+        {/* Visual Macro Split Ring */}
+        {(() => {
+          const pKcal = (dish.protein || 0) * 4;
+          const cKcal = (dish.carbs || 0) * 4;
+          const fKcal = (dish.fat || 0) * 9;
+          const total = Math.max(1, pKcal + cKcal + fKcal);
+          const pPct = Math.round((pKcal / total) * 100);
+          const cPct = Math.round((cKcal / total) * 100);
+          const fPct = Math.max(0, 100 - pPct - cPct);
+          const ringBg = `conic-gradient(#15803d 0% ${pPct}%, #d97706 ${pPct}% ${pPct + cPct}%, #7e22ce ${pPct + cPct}% 100%)`;
+          return (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.65rem 0.9rem', borderRadius: 12, background: 'var(--surface-alt)', marginBottom: '1rem' }}>
+              <div style={{ width: 52, height: 52, borderRadius: '50%', background: ringBg, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--surface-solid)' }} />
+              </div>
+              <div style={{ fontSize: '0.78rem', display: 'flex', gap: '0.9rem', flexWrap: 'wrap' }}>
+                <span><strong style={{ color: '#15803d' }}>● Protein {pPct}%</strong></span>
+                <span><strong style={{ color: '#d97706' }}>● Carbs {cPct}%</strong></span>
+                <span><strong style={{ color: '#7e22ce' }}>● Fat {fPct}%</strong></span>
+              </div>
+            </div>
+          );
+        })()}
+
         <div style={{ display: 'flex', gap: '1rem', fontSize: '0.84rem', color: 'var(--muted)', marginBottom: '1rem' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
             <Clock size={15} /> {dish.prepTime} mins

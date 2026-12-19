@@ -27,6 +27,8 @@ import {
   Copy,
   Printer,
   Unlock,
+  Dices,
+  Refrigerator,
 } from 'lucide-react';
 import { apiFetch } from './api';
 import { useAuth } from './context/AuthContext';
@@ -34,6 +36,7 @@ import AuthModal from './components/AuthModal';
 import DishModal from './components/DishModal';
 import MenuFormModal from './components/MenuFormModal';
 import BuyIngredientsModal from './components/BuyIngredientsModal';
+import MealWheelModal from './components/MealWheelModal';
 import Tiffin3DScroll from './components/Tiffin3DScroll';
 import HeroFoodShowcase from './components/HeroFoodShowcase';
 import CursorLightTrail from './components/CursorLightTrail';
@@ -206,6 +209,8 @@ export default function App() {
   const [selectedDish, setSelectedDish] = useState(null);
   const [selectedDishOrigin, setSelectedDishOrigin] = useState(null);
   const [buyDish, setBuyDish] = useState(null);
+  const [wheelOpen, setWheelOpen] = useState(false);
+  const [fridgeInput, setFridgeInput] = useState('');
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingDish, setEditingDish] = useState(null);
   const [toast, setToast] = useState('');
@@ -538,11 +543,25 @@ export default function App() {
     }
   };
 
-  // Filtered menu items by quick cook time
-  const visibleExploreItems =
+  // Filtered menu items by quick cook time + optional "What's in Your Fridge?" matcher
+  const fridgeTerms = fridgeInput
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+
+  const visibleExploreItems = (
     maxPrepTime === '20'
       ? menuItems.filter((d) => (d.prepTime || 25) <= 20)
-      : menuItems;
+      : menuItems
+  )
+    .map((d) => {
+      if (fridgeTerms.length === 0) return { ...d, fridgeMatches: 0 };
+      const haystack = `${d.name} ${(d.ingredients || []).join(' ')}`.toLowerCase();
+      const hits = fridgeTerms.filter((t) => haystack.includes(t)).length;
+      return { ...d, fridgeMatches: hits };
+    })
+    .filter((d) => (fridgeTerms.length > 0 ? d.fridgeMatches > 0 : true))
+    .sort((a, b) => b.fridgeMatches - a.fridgeMatches);
 
   // Compute weekly grocery list from current 7-day plan
   const weeklyGroceries = React.useMemo(() => {
@@ -739,9 +758,14 @@ export default function App() {
                     filtered out!
                   </p>
                 </div>
-                <button className="btn btn-primary" onClick={() => setActiveTab('predict')}>
-                  <Sparkles size={16} /> Ask Dalgorithm ML
-                </button>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button className="btn btn-secondary" onClick={() => setWheelOpen(true)}>
+                    <Dices size={16} /> Spin Meal Wheel
+                  </button>
+                  <button className="btn btn-primary" onClick={() => setActiveTab('predict')}>
+                    <Sparkles size={16} /> Ask Dalgorithm ML
+                  </button>
+                </div>
               </div>
 
               <div className="pill-row">
@@ -807,6 +831,46 @@ export default function App() {
               </select>
             </div>
 
+            {/* What's in Your Fridge? Quick Matcher */}
+            <div className="filter-bar" style={{ marginTop: '-0.5rem' }}>
+              <Refrigerator size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+              <div className="search-input-wrap" style={{ flex: 1 }}>
+                <input
+                  style={{ paddingLeft: '0.85rem' }}
+                  placeholder="What's in your fridge? (e.g. eggs, spinach, paneer, tomato, oats)"
+                  value={fridgeInput}
+                  onChange={(e) => setFridgeInput(e.target.value)}
+                />
+              </div>
+              {['eggs', 'spinach', 'paneer', 'chicken', 'dal'].map((ing) => (
+                <button
+                  key={ing}
+                  type="button"
+                  className={`pill ${fridgeInput.toLowerCase().includes(ing) ? 'active' : ''}`}
+                  onClick={() =>
+                    setFridgeInput((prev) =>
+                      prev.toLowerCase().includes(ing)
+                        ? prev
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter((s) => s && s.toLowerCase() !== ing)
+                            .join(', ')
+                        : prev.trim()
+                        ? `${prev.trim()}, ${ing}`
+                        : ing
+                    )
+                  }
+                >
+                  + {ing}
+                </button>
+              ))}
+              {fridgeInput && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFridgeInput('')}>
+                  Clear
+                </button>
+              )}
+            </div>
+
             {loadingMenu ? (
               <p style={{ color: 'var(--muted)' }}>Loading Dalgorithm seasonal menu...</p>
             ) : visibleExploreItems.length === 0 ? (
@@ -865,6 +929,11 @@ export default function App() {
                     </div>
 
                     <div className="badge-row">
+                      {dish.fridgeMatches > 0 && (
+                        <span className="badge badge-veg">
+                          Cook Now ({dish.fridgeMatches} fridge match{dish.fridgeMatches > 1 ? 'es' : ''})
+                        </span>
+                      )}
                       <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
                       <span className="badge badge-cat">{dish.category}</span>
                       <span className="badge badge-season">
@@ -1120,6 +1189,11 @@ export default function App() {
                     </div>
 
                     <div className="badge-row">
+                      {dish.fridgeMatches > 0 && (
+                        <span className="badge badge-veg">
+                          Cook Now ({dish.fridgeMatches} fridge match{dish.fridgeMatches > 1 ? 'es' : ''})
+                        </span>
+                      )}
                       <span className="badge badge-cat">{dish.cuisine || 'Indian'}</span>
                       <span className="badge badge-season">{(dish.seasons || ['All-Season'])[0]}</span>
                       <span className="badge badge-ml">{dish.predictedClass}</span>
@@ -1832,6 +1906,13 @@ export default function App() {
         dish={buyDish}
         isOpen={Boolean(buyDish)}
         onClose={() => setBuyDish(null)}
+      />
+
+      <MealWheelModal
+        isOpen={wheelOpen}
+        onClose={() => setWheelOpen(false)}
+        dishes={visibleExploreItems.length > 0 ? visibleExploreItems : menuItems}
+        onSelectDish={(d) => openDishWithAnim(d, null)}
       />
 
       <MenuFormModal

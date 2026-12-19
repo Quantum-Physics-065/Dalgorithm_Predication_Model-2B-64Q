@@ -1,5 +1,7 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const MenuItem = require('../models/MenuItem');
+const memoryStore = require('../data/memoryStore');
 const {
   trainModel,
   loadModel,
@@ -11,10 +13,17 @@ const {
 
 const router = express.Router();
 
+async function getAllMenuItems() {
+  if (mongoose.connection.readyState === 1) {
+    return MenuItem.find().lean();
+  }
+  return memoryStore.menuItems;
+}
+
 // GET /api/ml/status — get trained ML model metadata & metrics
 router.get('/status', async (req, res) => {
   try {
-    const items = await MenuItem.find().lean();
+    const items = await getAllMenuItems();
     const model = loadModel(items);
     res.json({
       status: 'ready',
@@ -35,7 +44,7 @@ router.get('/status', async (req, res) => {
 // POST /api/ml/train — explicitly train/retrain model on current DB items
 router.post('/train', async (req, res) => {
   try {
-    const items = await MenuItem.find().lean();
+    const items = await getAllMenuItems();
     if (items.length === 0) {
       return res.status(400).json({ message: 'No menu items found to train on.' });
     }
@@ -57,7 +66,7 @@ router.post('/train', async (req, res) => {
 // POST /api/ml/predict — rank dishes for user's macro goal, numeric targets, craving, mealTime
 router.post('/predict', async (req, res) => {
   try {
-    const items = await MenuItem.find().lean();
+    const items = await getAllMenuItems();
     const model = loadModel(items);
     const ranked = predictDishes(items, req.body || {}, model);
 
@@ -83,7 +92,7 @@ router.post('/predict', async (req, res) => {
 // POST /api/ml/weekly-plan — generate a 7-day Lunch & Dinner Indian meal plan
 router.post('/weekly-plan', async (req, res) => {
   try {
-    const items = await MenuItem.find().lean();
+    const items = await getAllMenuItems();
     const model = loadModel(items);
     const plan = generateWeeklyPlan(items, req.body || {}, model);
 
